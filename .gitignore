@@ -1,0 +1,13 @@
+node_modules/
+.cloudflare/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Secrets
+.env*
+.dev.vars*
+!.env.example
+
+*.log
+.DS_Store
