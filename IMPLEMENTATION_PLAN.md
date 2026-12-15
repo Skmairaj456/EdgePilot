@@ -1,6 +1,6 @@
 # EdgePilot Implementation Plan
 
-**Status:** approved on 2026-12-16. Phase 0 is complete, apart from the first CI run, which needs a push. Phase 1 is waiting for a Cloudflare sign-in. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design behind each phase.
+**Status:** approved on 2026-12-16. Phase 0 is complete, apart from the first CI run, which needs a push. In Phase 1, the live AI evaluation is complete and its decision gate is met. The deployment, Access, and CPU checks remain. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design behind each phase.
 
 ## Approach
 
@@ -80,15 +80,17 @@ Dependency rules, enforced by lint: `shared` imports nothing from the other fold
 
 **Done when:** a clean clone installs, all checks pass, and the page loads the health result locally.
 
-### Phase 1: Prove the risky parts (next)
+### Phase 1: Prove the risky parts (in progress)
 
-Ready: stage schemas, prompts, response parsing, ten sample incidents, and the evaluation script (`npm run eval:ai`). It runs three incidents by default, because all ten are expected to exceed the free daily allocation.
+Ready: stage schemas, prompts, response parsing, ten sample incidents, and the evaluation script (`npm run eval:ai`). All ten incidents pass on the live model, so the AI decision gate is met.
 
-- Create the D1 database and deploy the skeleton.
-- Call Llama 3.3 with the real stage schemas against ten sample incidents. Record validity, latency, and token use.
-- Capture the real streaming format and real error objects, and save them as test fixtures.
-- Put Access in front of the hostname and confirm that a WebSocket connects through it.
-- Measure CPU time.
+- [x] Call Llama 3.3 with the real stage schemas against ten sample incidents. Record validity, latency, and token use.
+- [x] Observe the real streaming format.
+- [ ] Save the streaming format and real error objects as test fixtures. No errors have occurred yet.
+- [ ] Review the quality of the resolution plans, and test long logs.
+- [ ] Create the D1 database and deploy the skeleton.
+- [ ] Put Access in front of the hostname and confirm that a WebSocket connects through it.
+- [ ] Measure CPU time.
 
 **Done when:** results are written into ARCHITECTURE.md section 13.
 

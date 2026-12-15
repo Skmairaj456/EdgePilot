@@ -167,6 +167,87 @@ Built Phase 0: project configuration, strict type-checking, lint rules that enfo
 
 All checks pass on Node 24. Live Llama 3.3 calls have not been made yet.
 
+## Entry 4: First live model test
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+Short replies that approved the commit, asked for Node to be installed, confirmed the Cloudflare sign-in ("Done"), and approved the full test ("Run all ten").
+
+### What was done
+
+Ran the five investigation stages against live Llama 3.3, found unreliable text output, and corrected the prompts and validation.
+
+### What verification changed
+
+| Initial assumption | What was found | Result |
+| --- | --- | --- |
+| Passing the schema check means the output is usable | The first run passed 3 of 3, but fields contained `":{"` and `","` | Text must contain letters or numbers |
+| Validation rules or a missing schema cause the fragments | No fragments in 48 calls without earlier findings | Looked at what differed in the failing calls |
+| JSON in the earlier findings is the cause | In the later stages, JSON gave 9 of 12 bad replies and an outline gave 0 of 12 | Switched to an outline |
+| The outline fixes every stage | The context stage still failed 4 of 6 calls | Added the JSON Schema to the prompt as well |
+| An investigation costs about 1,541 neurons | Short samples averaged about 267 | Kept the estimate for large incidents and recorded the measurement |
+
+### Outcome
+
+30 of 30 calls valid on the first attempt across two runs of three incidents, then 50 of 50 across all ten. The decision gate (8 of 10) is met. Reading the ten answers also found two stray leading commas, which validation now removes.
+
+## Entry 5: Commit the live AI evaluation
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+> Yes, commit the Phase 1 changes locally.
+> Before committing:
+>
+> 1. Verify all 27 tests pass.
+> 2. Run lint, formatting, type-checking and production build.
+> 3. Review the diff and ensure the validation fix is included.
+> 4. Confirm the model's structured output schema remains unchanged.
+> 5. Ensure no credentials, API keys, environment files or sensitive information are included.
+> 6. Update ARCHITECTURE.md, IMPLEMENTATION_PLAN.md and PROMPT_HISTORY.md with the final Phase 1 results.
+>
+> Create a local commit with message:
+> "feat: complete Phase 1 live AI evaluation"
+> Important:
+>
+> - Do not push to GitHub.
+> - Do not deploy.
+> - Do not run additional live AI evaluations today.
+> - Do not start Phase 2 yet.
+>
+> After committing, provide:
+>
+> - Commit hash.
+> - Test results.
+> - Files changed.
+> - Remaining Phase 1 tasks.
+> - Current Git status.
+>
+> Wait for my approval before deployment or further implementation.
+
+### What was done
+
+Reviewed the diff, scanned for secrets, updated the three documents, ran every check, and committed locally.
+
+### What verification changed
+
+| Initial wording | What was found | Result |
+| --- | --- | --- |
+| Diagnoses were "read by hand" | The AI assistant read them, not a person | Corrected in ARCHITECTURE.md |
+| Long-log incidents will cost between the estimate and the measurement | Never measured | Claim removed |
+| Evidence citations were checked in every reply | The script checks root cause hypotheses only | Claim narrowed |
+
+The JSON Schema sent to the model is byte-identical to the previous commit and to the version used in the live tests.
+
+### Outcome
+
+The live AI evaluation is complete. Phase 1 stays open for the tasks listed in IMPLEMENTATION_PLAN.md. Nothing was pushed or deployed.
+
 ## Entry template
 
 ```markdown

@@ -14,7 +14,15 @@ export const stepKeys = [
 export type StepKey = (typeof stepKeys)[number];
 
 const level = z.enum(["low", "medium", "high"]);
-const text = z.string().trim().min(1);
+// The live model sometimes returned stray punctuation such as ":{" as text. This check is not part of
+// the JSON Schema sent to the model, so it is enforced only when validating the reply.
+const text = z
+  .string()
+  .trim()
+  // Some list items arrived with a leading comma, such as ", What is the cause?".
+  .overwrite((value) => value.replace(/^[,;:\s]+/, ""))
+  .min(1)
+  .refine((value) => /[\p{L}\p{N}]/u.test(value), "must contain letters or numbers");
 const evidenceLabels = z.array(z.string()).describe("Evidence labels such as E1");
 
 export const classificationSchema = z.object({

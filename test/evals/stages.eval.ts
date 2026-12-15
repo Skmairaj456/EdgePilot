@@ -20,7 +20,7 @@ declare module "vitest" {
   }
 }
 
-type Usage = { prompt_tokens?: number; completion_tokens?: number };
+type Usage = { prompt_tokens?: number; completion_tokens?: number; neurons?: number };
 type Row = {
   incident: string;
   stage: string;
@@ -29,6 +29,7 @@ type Row = {
   ms: number;
   input: number;
   output: number;
+  neurons: number;
 };
 
 const selected = incidents.slice(0, inject("incidentLimit"));
@@ -65,6 +66,7 @@ async function runStage<T>(
       ms: Date.now() - started,
       input: usage?.prompt_tokens ?? 0,
       output: usage?.completion_tokens ?? 0,
+      neurons: usage?.neurons ?? 0,
     });
     if (parsed.ok) return parsed.value;
     failure = `${parsed.reason}: ${parsed.detail}`;
@@ -115,12 +117,10 @@ describe("live investigation stages", () => {
   });
 
   afterAll(() => {
-    const total = (key: "input" | "output") => rows.reduce((sum, row) => sum + row[key], 0);
-    // Neurons per million tokens, from the Workers AI pricing page on 2026-12-15.
-    const neurons = (total("input") * 26668 + total("output") * 204805) / 1_000_000;
-    console.table(rows);
+    const neurons = rows.reduce((sum, row) => sum + row.neurons, 0);
+    for (const row of rows) console.log("STAGE " + JSON.stringify(row));
     console.log(
-      `Passed every stage: ${completed.size}/${selected.length}. Estimated neurons: ${Math.round(neurons)}`,
+      `Passed every stage: ${completed.size}/${selected.length}. Neurons reported: ${Math.round(neurons)}`,
     );
     expect(completed.size / selected.length).toBeGreaterThanOrEqual(0.8);
   });

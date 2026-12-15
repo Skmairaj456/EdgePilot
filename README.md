@@ -38,4 +38,4 @@ npm run dev
 npm run eval:ai
 ```
 
-This calls the real Llama 3.3 model and **uses your Workers AI allocation**. It runs three sample incidents by default. Set `EVAL_INCIDENTS=10` to run them all, which is expected to exceed the free daily allocation.
+This calls the real Llama 3.3 model and **uses your Workers AI allocation**. It runs three sample incidents by default. Set `EVAL_INCIDENTS=10` to run them all, which should use roughly a quarter to a third of the free daily allocation.

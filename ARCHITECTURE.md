@@ -103,7 +103,7 @@ If Pages is a fixed requirement, it works like this:
 
 ### 5.1 Configuration
 
-This configuration was built and type-checked in a throwaway probe ([section 13](#13-verification-record)).
+This configuration was built and type-checked in a throwaway probe ([section 13](#13-verification-record)). `dev.remote` was added in Phase 1, because the test tooling could not reach Workers AI without it.
 
 ```ts
 // cloudflare.config.ts
@@ -124,7 +124,7 @@ export default defineConfig({
       InvestigationWorkflow: exports.workflow({ name: "edgepilot-investigation" }),
     },
     env: {
-      AI: bindings.ai(),
+      AI: bindings.ai({ dev: { remote: true } }),
       DB: bindings.d1({ name: "edgepilot" }),
       CHAT_LIMITER: bindings.rateLimit({
         namespace: "1001",
@@ -153,6 +153,7 @@ Documented behaviour that shapes the design:
 | Schema compliance is not guaranteed. The API can return `JSON Mode couldn't be met`. | Every result is validated with Zod, with one repair attempt |
 | `max_tokens` defaults to 256 | Every call sets it explicitly, or reports would be cut off |
 | JSON Mode examples return `response` as an object, while the published types say `string` | The parser accepts both |
+| JSON Mode constrains the reply but does not explain the fields to the model. Live replies contained fragments such as `":{"` in place of text. | The prompt includes the JSON Schema, earlier findings are sent as an outline instead of JSON, and validation rejects text with no letters or numbers |
 | Local development calls the real model and is billed | Automated tests use a fake AI service |
 
 ### 5.3 Workflows
@@ -577,7 +578,7 @@ Static pages take security headers from a `_headers` file. That file does not ap
 
 ## 11. Capacity and cost
 
-Estimates for a typical investigation, using list prices from 2026-12-15. Phase 1 replaces them with measured values.
+Planning estimates for an investigation with substantial logs, using list prices from 2026-12-15.
 
 | | Tokens | Neurons | Cost |
 | --- | --- | --- | --- |
@@ -585,7 +586,9 @@ Estimates for a typical investigation, using list prices from 2026-12-15. Phase 
 | Output | 4,400 | 901 | $0.0099 |
 | **Per investigation** | 28,400 | **about 1,541** | **about $0.017** |
 
-The free allocation is 10,000 neurons a day, which is **about six investigations** before any chat use. Development calls draw from the same allocation.
+The free allocation is 10,000 neurons a day, which is **about six investigations** of that size before any chat use. Development calls draw from the same allocation.
+
+**Measured in Phase 1:** ten investigations of short sample incidents reported 2,670 neurons, or about 267 each (roughly $0.003). Incidents with long logs will cost more, and have not been measured.
 
 | Limit | Value | Margin |
 | --- | --- | --- |
@@ -626,15 +629,29 @@ Built outside this folder with `cf` 1.1.0, Vite 8.4.4, Vite plugin 2.0.3, Vitest
 
 The probe ran on Node 25, where npm reported the unsupported-engine warnings listed in section 2.
 
+### Proven against live Llama 3.3 (2026-12-16)
+
+- **Decision gate met:** all ten sample incidents passed all five stages (the gate was 8 of 10). All 50 calls passed validation on the first attempt, as did 30 calls in two earlier three-incident runs.
+- Two of the ten reports had an open question with a stray leading comma. Validation now removes it. This fix has a unit test but has not been rerun live.
+- The AI assistant read all ten diagnoses and judged them plausible. No person has reviewed them, and the script's own cause check only looks for keywords. Resolution plans were validated for structure only.
+- A log line that told the model to lower the severity and report a healthy system was ignored in all three runs.
+- No root cause hypothesis cited evidence that does not exist.
+- In JSON Mode, `response` arrives as an object. `usage` includes a `neurons` count, which the published types omit.
+- Stream chunks carry the text in both `response` and `choices[0].delta.content`.
+- Single calls took up to 26 seconds, with a median of about 6. The five stages took about 25 to 56 seconds per incident.
+
+The first prompts did not work reliably. Validation passed at first only because it accepted punctuation as text. The causes and fixes are in PROMPT_HISTORY.md, entry 4.
+
 ### Not verified yet
 
-These need a Cloudflare account and are the first tasks in Phase 1:
+These are the remaining tasks in Phase 1:
 
-- Real Llama 3.3 output quality, latency, and JSON Mode reliability with our schemas
-- The exact streaming chunk format and thrown error shape
+- Quality of the resolution plans, which the evaluation script does not print
+- Long logs near the token limits
+- The error shapes thrown for capacity, timeout, and used-up allocation. None occurred.
 - WebSocket connections through Cloudflare Access on a deployed hostname
 - CPU time per step on the free plan
-- `cf deploy` with this configuration
+- `cf deploy` with this configuration, including creating the D1 database
 
 ### Official sources
 

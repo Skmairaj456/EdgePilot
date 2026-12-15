@@ -12,7 +12,8 @@ export default defineConfig({
       runWorkerFirst: ["/api/*"],
     },
     env: {
-      AI: bindings.ai(),
+      // Workers AI has no local version. The test tooling needs this set explicitly to reach it.
+      AI: bindings.ai({ dev: { remote: true } }),
     },
     observability: { enabled: true },
   },
