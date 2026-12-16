@@ -2,7 +2,7 @@
 
 An AI-powered incident management platform built on Cloudflare Workers.
 
-**Status:** early development. The foundation is in place. Incident investigation is not built yet.
+**Status:** early development. The interface is built and runs on demo data. Incident investigation is not connected yet, so nothing in the interface comes from a real AI run.
 
 - [Architecture](ARCHITECTURE.md)
 - [Implementation plan](IMPLEMENTATION_PLAN.md)
@@ -25,6 +25,8 @@ To run the app without a Cloudflare account, use offline mode. Everything except
 ```sh
 npm run dev:offline
 ```
+
+The interface's code is in `src/client`. Screens get their data through `src/client/api/client.ts`. The demo data is in `src/client/demo`.
 
 To include AI, sign in first, because Workers AI has no local version. Calls use your Workers AI allocation:
 

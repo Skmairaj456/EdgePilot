@@ -408,6 +408,420 @@ Reviewed the changes, scanned them for private data, ran every check, and commit
 
 Phase 1 stays open for the items in IMPLEMENTATION_PLAN.md. Nothing was pushed or deployed.
 
+## Entry 9: Phase 2 interface
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+````text
+EDGE PILOT — PHASE 2: PREMIUM FRONTEND DEVELOPMENT
+Act as a world-class SaaS product designer, senior frontend architect, and expert React engineer.
+We are building EdgePilot, an AI-powered incident investigation and resolution platform built on Cloudflare.
+Phase 0 and the initial Phase 1 implementation are complete. The project is committed locally, and the existing backend, AI integration, database foundation, validation logic, and tests must be preserved.
+Your task is to build an exceptionally polished, production-quality frontend.
+1. PRODUCT VISION
+EdgePilot is an intelligent operations platform that helps engineering teams investigate technical incidents, identify potential root causes, coordinate resolution workflows, and generate actionable incident reports.
+It should feel like a real enterprise SaaS product, not a college project or generic AI chatbot.
+Design inspiration:
+
+* Linear
+* Vercel
+* Stripe Dashboard
+* Raycast
+* Premium enterprise AI products
+
+Do not copy these products. Develop a distinctive EdgePilot visual identity.
+2. DESIGN LANGUAGE
+Create a premium dark-first interface.
+Visual direction:
+
+* Deep charcoal background.
+* Refined surface hierarchy.
+* Subtle borders.
+* Sophisticated typography.
+* Carefully controlled accent colors.
+* Minimal gradients.
+* Beautiful spacing.
+* Precise alignment.
+* Elegant animations.
+* High-quality icons.
+* Consistent visual hierarchy.
+
+Avoid:
+
+* Generic AI dashboard templates.
+* Excessive gradients.
+* Huge unnecessary headings.
+* Overcrowded cards.
+* Excessive rounded corners.
+* Emoji-based navigation.
+* Unnecessary decorative elements.
+
+The application should look polished at 1440px desktop resolution while remaining fully responsive.
+3. APPLICATION SHELL
+Build a complete application layout.
+SIDEBAR:
+
+* EdgePilot branding and logo.
+* Overview.
+* Incidents.
+* AI Assistant.
+* Investigation History.
+* Knowledge Base.
+* Workflow Monitor.
+* Settings.
+
+Include:
+
+* Collapsible sidebar.
+* Active navigation indicators.
+* User profile section.
+* Workspace selector.
+* Responsive mobile navigation.
+
+TOP BAR:
+
+* Current page title.
+* Breadcrumbs where appropriate.
+* Search.
+* Notification indicator.
+* User avatar.
+* Theme controls.
+
+4. OVERVIEW DASHBOARD
+Create a premium operational dashboard.
+Include:
+A. KPI METRICS
+
+* Active incidents.
+* Resolved incidents.
+* Average resolution time.
+* Investigation success rate.
+
+B. INCIDENT ANALYTICS
+
+* Incident volume over time.
+* Severity distribution.
+* Incident category breakdown.
+
+C. RECENT INCIDENTS
+Display:
+
+* Incident ID.
+* Title.
+* Severity.
+* Status.
+* Affected service.
+* Created time.
+
+D. WORKFLOW ACTIVITY
+
+* Recent investigations.
+* Current workflow stages.
+* Completed tasks.
+* Failed tasks.
+
+E. SYSTEM HEALTH
+
+* Application status.
+* AI service status.
+* Database status.
+* Workflow status.
+
+IMPORTANT:
+All metrics must come from clearly identified mock data during this phase. Never represent simulated system health as a real Cloudflare service status.
+5. INCIDENT MANAGEMENT
+Build a complete incident management experience.
+INCIDENT LIST:
+
+* Search.
+* Filtering.
+* Severity selection.
+* Status selection.
+* Sorting.
+* Pagination.
+
+INCIDENT DETAIL:
+
+* Incident overview.
+* Description.
+* Severity.
+* Affected services.
+* Timeline.
+* Investigation findings.
+* Root cause analysis.
+* Resolution plan.
+* Evidence.
+* Related incidents.
+
+Use beautiful structured layouts.
+6. AI ASSISTANT
+This is one of the most important screens.
+Build a premium conversational AI interface.
+Requirements:
+
+* Clean message layout.
+* Conversation history sidebar.
+* New conversation action.
+* Suggested prompts.
+* Multiline message composer.
+* Send button.
+* Enter to send.
+* Shift + Enter for newline.
+* Copy message action.
+* Markdown rendering.
+* Structured incident cards.
+* Expandable investigation results.
+* Severity indicators.
+* Confidence indicators.
+* Error and loading states.
+
+AI RESPONSE PRESENTATION:
+Display investigation results as structured sections:
+
+1. Incident Classification.
+2. Context Findings.
+3. Root Cause Analysis.
+4. Resolution Plan.
+5. Final Report.
+
+Show concise explanations and evidence, not hidden model chain-of-thought.
+Use a polished investigation timeline showing each stage's progress.
+IMPORTANT:
+Do not simulate actual AI reasoning or pretend that an investigation is running against Cloudflare. Use explicitly labelled sample conversations and mock responses.
+7. WORKFLOW MONITOR
+Create a dedicated workflow monitoring screen.
+Display:
+
+* Workflow executions.
+* Incident association.
+* Execution status.
+* Current stage.
+* Start time.
+* Duration.
+* Completed stages.
+* Failed stages.
+
+Provide an individual workflow detail view with a visual execution timeline.
+8. INVESTIGATION HISTORY
+Create a searchable historical investigation interface.
+Include:
+
+* Previous investigations.
+* Incident summaries.
+* Resolution status.
+* Severity.
+* Dates.
+* Search and filters.
+
+9. KNOWLEDGE BASE
+Build a clean knowledge base interface.
+Include:
+
+* Troubleshooting articles.
+* Incident playbooks.
+* Service documentation.
+* Search.
+* Category filtering.
+* Article detail pages.
+
+Use realistic sample content clearly marked as demo content.
+10. SETTINGS
+Create settings sections for:
+
+* Profile.
+* Workspace.
+* AI configuration.
+* Notifications.
+* Memory preferences.
+* Application preferences.
+
+Do not expose or store secrets in frontend code.
+11. COMPONENT ARCHITECTURE
+Use reusable components.
+Suggested structure:
+
+* components/layout
+* components/dashboard
+* components/incidents
+* components/chat
+* components/workflows
+* components/knowledge
+* components/settings
+* components/ui
+
+Separate:
+
+* UI components.
+* Application state.
+* Mock data.
+* API clients.
+* Business logic.
+
+Avoid enormous components and duplicated logic.
+Use TypeScript strictly.
+12. INTERACTIONS
+The frontend must be functional, not just a collection of static screenshots.
+Implement:
+
+* Working navigation.
+* Search and filtering.
+* Tabs.
+* Dropdowns.
+* Modals.
+* Tooltips.
+* Expandable sections.
+* Responsive sidebar.
+* Theme preferences.
+* Working demo interactions.
+
+All controls must have meaningful behaviour.
+13. BACKEND PROTECTION
+CRITICAL REQUIREMENT:
+Do not rewrite or replace the existing backend.
+Do not modify:
+
+* AI model prompts.
+* AI output schemas.
+* Investigation stage definitions.
+* Workers AI integration.
+* Cloudflare Workflows logic.
+* Durable Object architecture.
+* Authentication architecture.
+* D1 migrations.
+
+Inspect the existing API contracts before building the frontend integration layer.
+Use mock data only where real endpoints are not yet available.
+Create a clean API abstraction so the mock data can later be replaced with real backend responses without rewriting the UI.
+Do not create fake API success responses that could be mistaken for real backend results.
+14. QUALITY STANDARDS
+
+* No TypeScript errors.
+* No broken imports.
+* No console errors.
+* No broken navigation.
+* No overflowing layouts.
+* No inaccessible controls.
+* No unnecessary dependencies.
+* No hardcoded secrets.
+* No duplicated components.
+* No fake production integrations.
+
+Add appropriate tests for important UI behaviour.
+15. DEVELOPMENT PROCESS
+Work in the following order:
+
+1. Inspect the existing codebase.
+2. Understand the current routing and component architecture.
+3. Review existing API contracts.
+4. Establish the design system.
+5. Build the application shell.
+6. Build the dashboard.
+7. Build incident management.
+8. Build AI Assistant.
+9. Build workflow monitoring.
+10. Build history, knowledge base, and settings.
+11. Add responsive behaviour.
+12. Run all checks.
+
+After each major section:
+
+* Check the browser rendering.
+* Fix visual issues.
+* Check responsive layouts.
+* Verify interactions.
+
+16. FINAL DELIVERABLE
+The result must be a complete, coherent, visually exceptional EdgePilot frontend.
+Run:
+
+* Type-checking.
+* Lint.
+* Formatting.
+* Unit tests.
+* Production build.
+
+Update IMPLEMENTATION_PLAN.md and PROMPT_HISTORY.md.
+Report:
+
+* Screens and components completed.
+* Files created and modified.
+* Tests executed.
+* Remaining issues.
+* Any backend changes made and why.
+
+Do not push to GitHub.
+Do not deploy.
+Do not start Phase 3.
+Do not modify the existing AI investigation engine.
+Wait for my approval before proceeding beyond Phase 2.
+````
+
+### What was done
+
+Built the whole interface in `src/client`: the application shell, overview, incidents, assistant, investigation history, knowledge base, workflow monitor, and settings. Screens read data only through the `EdgePilotApi` interface. Its only implementation so far serves demo data from memory, and every screen says so.
+
+The backend was not changed. The one real request the interface makes is to the existing health route.
+
+### What verification changed
+
+- **Content-Security-Policy:** the production build was blocked from loading two small fonts that Vite had embedded in the stylesheet, and Zod reported a policy error on every load. Neither appears in development, where the policy is not applied. Fonts now stay separate files, and Zod's code generation is off in the browser.
+- **Accessibility:** automated checks of 28 views, in light and dark themes and at phone, small laptop, and desktop widths, found a low-contrast avatar, landmark and heading problems, and log blocks that could not be scrolled by keyboard. All were fixed.
+- **Phone layout:** the Evidence tab overflowed, long titles were cut off, and incident status was hidden. All were fixed.
+- **Behaviour:** Shift+Enter line breaks were not shown, a draft was lost if the first send failed, and an invalid saved time zone could stop the application from starting. All were fixed.
+
+### Outcome
+
+Phase 2 is ready for review. Nothing was committed, pushed, or deployed, and no AI calls were made. The 14-incident evaluation is still outstanding.
+
+## Entry 10: Commit the Phase 2 interface
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+````text
+I approve Phase 2 frontend development.
+Please commit the completed Phase 2 work locally in C:\dev\edgepilot.
+Before committing:
+
+1. Verify the active repository is C:\dev\edgepilot.
+2. Confirm the current branch and remote.
+3. Run all 152 tests and confirm the full 152+54 test suite passes.
+4. Run type-checking, lint, formatting and production build.
+5. Review the complete Git diff.
+6. Verify no backend functionality, AI prompts, schemas, Cloudflare bindings or database migrations were unintentionally changed.
+7. Verify no secrets, evaluation logs or environment files are included.
+8. Ensure the OneDrive backup is not being modified.
+
+Create a local commit with message:
+"feat: build premium EdgePilot frontend"
+After committing, report:
+
+* Commit hash.
+* Files changed.
+* Test results.
+* Git status.
+* Current branch and remote.
+
+Do not push to GitHub.
+Do not deploy.
+Do not make live AI calls.
+Do not begin Phase 2B.
+Wait for my approval.
+````
+
+### What was done
+
+Reviewed the changes, confirmed that the backend is unchanged, scanned for private data, ran every check, and committed locally. The suite has 152 tests in total: 98 for the interface and the 54 that existed before.
+
+### Outcome
+
+Phase 2 is approved. Nothing was pushed or deployed, and no AI calls were made. Phase 2B has not started.
+
 ## Entry template
 
 ```markdown

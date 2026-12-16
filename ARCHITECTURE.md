@@ -76,6 +76,19 @@ D1 is the system of record. If a Durable Object's storage were lost, only replay
 - **`InvestigationWorkflow`:** runs the five stages and writes results to D1. There is one instance per investigation.
 - **AI service:** prompts, schemas, validation, error classification, and token budgets.
 
+### Client structure
+
+| Folder in `src/client` | Holds |
+| --- | --- |
+| `api/` | The `EdgePilotApi` interface, its types, and its implementations. Screens never call `fetch`. |
+| `demo/` | Demo data. Only the demo implementation reads it. |
+| `lib/` | Logic without React, such as metrics, run timing, and report export |
+| `components/`, `pages/` | Display. Filters live in the URL, and device preferences in local storage. |
+
+Today the only implementation is the demo one. It keeps changes in memory, and they are lost on reload. A REST implementation will replace it.
+
+The Content-Security-Policy blocks `data:` URLs and code generation. Fonts are therefore never embedded in the stylesheet, and Zod's code generation is turned off in the browser.
+
 ## 4. Deployment topology
 
 ### Recommended: one Worker with Static Assets

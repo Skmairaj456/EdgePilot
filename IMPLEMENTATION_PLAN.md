@@ -1,12 +1,12 @@
 # EdgePilot Implementation Plan
 
-**Status:** approved on 2026-12-16. Phase 0 is complete, including the first GitHub Actions run, which [passed](https://github.com/Skmairaj456/EdgePilot/actions/runs/49658765671) on commit `22f879c`. In Phase 1, the first live AI evaluation met its decision gate. The final 14-incident evaluation has **not** completed, because Cloudflare refused every call. The deployment, Access, and CPU checks need a deployment. The project now lives in `C:\dev\edgepilot`, outside OneDrive. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design behind each phase.
+**Status:** approved on 2026-12-16. Phase 0 is complete, including the first GitHub Actions run, which [passed](https://github.com/Skmairaj456/EdgePilot/actions/runs/49658765671) on commit `22f879c`. In Phase 1, the first live AI evaluation met its decision gate. The final 14-incident evaluation has **not** completed, because Cloudflare refused every call. The deployment, Access, and CPU checks need a deployment. Phase 2, the interface, is approved and runs on demo data. The project now lives in `C:\dev\edgepilot`, outside OneDrive. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design behind each phase.
 
 ## Approach
 
 - **Riskiest work first.** Phase 1 tests live Llama 3.3 output and WebSockets behind Access before anything depends on them.
 - **Each phase ends in something that runs.** A phase is finished when its checks pass, not when its code is written.
-- **No pretend integrations.** A fake AI service is used only in automated tests. The running application never silently substitutes fake results.
+- **No pretend integrations.** A fake AI service is used only in automated tests. The running application never silently substitutes fake results. Until real routes exist, the interface shows demo data and labels it on every screen.
 
 ## Before starting
 
@@ -110,13 +110,39 @@ Ready: stage schemas, prompts, response parsing, ten sample incidents, and the e
 | Zero Trust must be enabled on the account. Setup asks for payment details, even on the free plan. | You |
 | Creating the database, the Access application, and the deployment each change the account | You approve |
 
-The first migration and the Access verification were planned for Phase 2. They were brought forward because the deployment checks need them.
+The first migration and the Access verification were planned for Phase 2B. They were brought forward because the deployment checks need them.
 
 **Done when:** results are written into ARCHITECTURE.md section 13.
 
 **Decision gate.** If fewer than 8 of 10 samples pass validation after one repair, simplify or split the schemas before continuing. If WebSockets fail behind Access, stop and choose another sign-in method.
 
-### Phase 2: Data, identity, and API
+### Phase 2: Interface (complete)
+
+The interface was planned as Phase 6. It was brought forward on request and runs on demo data. The data and API work that was Phase 2 is now Phase 2B, and Phase 6 connects the two.
+
+- [x] Design language, components, and the responsive application shell.
+- [x] Overview, incidents, assistant, investigation history, knowledge base, workflow monitor, and settings.
+- [x] One API interface (`src/client/api/client.ts`), with a demo implementation that can be replaced without changing the screens.
+- [x] Loading, empty, and error states on every screen that loads data.
+- [x] Tests for screens, interactions, demo data, and logic, including automated accessibility checks.
+- [x] Check of the production build under the real Content-Security-Policy.
+- [x] Review. Approved on 2026-12-16.
+
+**The API design does not cover these parts of the interface yet.** Decide on each before Phase 2B:
+
+| Interface | Missing from the API design |
+| --- | --- |
+| Overview | Metrics for a time range |
+| Incident list | Sorting, a total count, and readable IDs such as `INC-1045` |
+| Workflow monitor | A list of runs across incidents |
+| Knowledge base | Articles and search |
+| Notifications | Any storage or route |
+| Workspace selector | Workspaces. The first version has one owner per record. |
+| System health | Status of individual services. Only the Worker health route exists. |
+
+**Done when:** you approve the interface.
+
+### Phase 2B: Data, identity, and API
 
 - Add repositories with mandatory ownership, and secret redaction.
 - Add the development identity and its production guard.
@@ -145,7 +171,9 @@ The first migration and the Access verification were planned for Phase 2. They w
 
 **Done when:** tests cover success, a retry after a temporary failure, permanent failure with completed stages kept, clarification answered and timed out, cancellation, and no repeated AI call when only the commit fails.
 
-### Phase 6: Interface
+### Phase 6: Connect the interface
+
+The screens exist from Phase 2. This phase replaces their demo data with the real API and live events.
 
 - **Layout:** conversation list, chat, and an investigation panel. On small screens the panel becomes a tab.
 - **Investigation panel:** five stages with live status, short rationale, evidence links, retries, and errors.
@@ -153,8 +181,6 @@ The first migration and the Access verification were planned for Phase 2. They w
 - **Incident history:** search, filters, and similar incidents.
 - **Settings:** tech stack, detail level, and clarification preference.
 - **Every view** has loading, empty, error, and reconnecting states.
-
-I will propose the visual direction before building this phase.
 
 **Done when:** the full journey works by keyboard, automated accessibility checks pass, and reloading during an investigation restores the correct state.
 
@@ -197,12 +223,12 @@ Deployment happens only when you ask for it.
 | Workers AI with Llama 3.3, modular service, structured JSON | 1, 3 |
 | Errors, retries, streaming | 3, 4, 5 |
 | Five-stage Workflow, status, failure handling | 5 |
-| Chat and natural language submission | 4, 6 |
-| Reasoning summaries, progress, structured results | 5, 6 |
+| Chat and natural language submission | 2, 4, 6 |
+| Reasoning summaries, progress, structured results | 2, 5, 6 |
 | No private chain-of-thought | 3 |
-| Persistent history | 2, 4 |
-| Previous incidents, preferences, incident context | 2, 5 |
-| Durable Objects and D1 | 2, 4 |
+| Persistent history | 2B, 4 |
+| Previous incidents, preferences, incident context | 2B, 5 |
+| Durable Objects and D1 | 2B, 4 |
 
 ## Out of scope for the first version
 

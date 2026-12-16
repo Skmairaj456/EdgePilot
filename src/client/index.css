@@ -1,1 +1,248 @@
 @import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Dark is the default. Neutrals are slightly warm, so the cool accent stands out without a gradient. */
+:root {
+  color-scheme: dark;
+  --canvas: oklch(0.168 0.003 75);
+  --sidebar: oklch(0.146 0.003 75);
+  --panel: oklch(0.196 0.004 75);
+  --raised: oklch(0.232 0.005 75);
+  --hover: oklch(0.262 0.005 75);
+  --line: oklch(0.272 0.005 75);
+  --line-strong: oklch(0.37 0.006 75);
+  --fg: oklch(0.955 0.005 85);
+  --fg-2: oklch(0.785 0.008 85);
+  --fg-3: oklch(0.665 0.008 85);
+  --accent: oklch(0.81 0.1 232);
+  --accent-ink: oklch(0.2 0.03 240);
+  --sev1: oklch(0.71 0.18 25);
+  --sev2: oklch(0.77 0.145 58);
+  --sev3: oklch(0.86 0.12 95);
+  --sev4: oklch(0.74 0.02 240);
+  --ok: oklch(0.79 0.125 158);
+  --shadow: 0 16px 40px -12px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.35);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --canvas: oklch(0.978 0.003 85);
+  --sidebar: oklch(0.957 0.004 85);
+  --panel: oklch(0.998 0.001 85);
+  --raised: oklch(0.962 0.004 85);
+  --hover: oklch(0.935 0.005 85);
+  --line: oklch(0.9 0.005 85);
+  --line-strong: oklch(0.8 0.007 85);
+  --fg: oklch(0.22 0.008 75);
+  --fg-2: oklch(0.4 0.01 75);
+  --fg-3: oklch(0.5 0.01 75);
+  --accent: oklch(0.49 0.12 240);
+  --accent-ink: oklch(0.99 0 0);
+  --sev1: oklch(0.53 0.2 27);
+  --sev2: oklch(0.54 0.14 48);
+  --sev3: oklch(0.52 0.1 85);
+  --sev4: oklch(0.5 0.03 240);
+  --ok: oklch(0.49 0.11 158);
+  --shadow: 0 16px 40px -16px rgb(40 35 25 / 0.28), 0 1px 4px rgb(40 35 25 / 0.1);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-3: var(--fg-3);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-sev1: var(--sev1);
+  --color-sev2: var(--sev2);
+  --color-sev3: var(--sev3);
+  --color-sev4: var(--sev4);
+  --color-ok: var(--ok);
+  --shadow-pop: var(--shadow);
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.4rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.7rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --animate-rise: rise 180ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  --animate-fade: fade 160ms ease-out;
+  --animate-breathe: breathe 1.8s ease-in-out infinite;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.4;
+    }
+  }
+}
+
+@custom-variant compact (:root[data-density="compact"] &);
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.4rem;
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.55);
+  }
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: fade 140ms ease-out;
+  }
+}
+
+/* Rendered Markdown, in chat and in articles. */
+@layer components {
+  .prose {
+    color: var(--fg-2);
+    overflow-wrap: anywhere;
+  }
+  .prose > * + * {
+    margin-top: 0.75rem;
+  }
+  .prose :is(h2, h3) {
+    color: var(--fg);
+    font-weight: 600;
+    margin-top: 1.5rem;
+  }
+  .prose h2 {
+    font-size: 1rem;
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose ol {
+    list-style: decimal;
+    padding-left: 1.4rem;
+  }
+  .prose li + li {
+    margin-top: 0.3rem;
+  }
+  .prose li::marker {
+    color: var(--fg-3);
+  }
+  .prose code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    background: var(--raised);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+    color: var(--fg);
+  }
+  .prose pre {
+    background: var(--canvas);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.75rem 0.9rem;
+    overflow-x: auto;
+  }
+  .prose pre code {
+    background: none;
+    padding: 0;
+  }
+  .prose blockquote {
+    border-left: 2px solid var(--line-strong);
+    padding-left: 0.9rem;
+  }
+  .prose table {
+    width: 100%;
+    font-size: 0.8125rem;
+    border-collapse: collapse;
+  }
+  .prose :is(th, td) {
+    border-bottom: 1px solid var(--line);
+    padding: 0.4rem 0.75rem 0.4rem 0;
+    text-align: left;
+  }
+  .prose th {
+    color: var(--fg);
+    font-weight: 600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
