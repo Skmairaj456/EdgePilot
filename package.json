@@ -11,17 +11,21 @@
     "dev:offline": "vite dev --mode offline",
     "build": "vite build",
     "preview": "vite preview",
+    "deploy:check": "cf deploy --dry-run",
+    "deploy": "cf deploy --no-provision",
     "types": "cf workers types",
     "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.client.json && tsc -p tsconfig.node.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "eval:ai": "vitest run --config vitest.eval.config.ts",
+    "eval:ai": "vitest run --config vitest.eval.config.ts stages",
+    "eval:limits": "vitest run --config vitest.eval.config.ts limits",
     "check": "npm run types && npm run typecheck && npm run lint && npm run format:check && npm test && npm run build"
   },
   "dependencies": {
     "hono": "5.0.3",
+    "jose": "6.3.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"

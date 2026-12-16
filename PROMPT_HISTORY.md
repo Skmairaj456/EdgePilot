@@ -248,6 +248,166 @@ The JSON Schema sent to the model is byte-identical to the previous commit and t
 
 The live AI evaluation is complete. Phase 1 stays open for the tasks listed in IMPLEMENTATION_PLAN.md. Nothing was pushed or deployed.
 
+## Entry 6: Remaining Phase 1 tasks
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+> Let's continue Phase 1.
+> First, update IMPLEMENTATION_PLAN.md to mark the successful GitHub Actions CI run as complete.
+> Then work through the remaining Phase 1 tasks in order:
+>
+> 1. Review the quality and technical correctness of all ten resolution plans.
+> 2. Test long incident logs and identify any context or output limitations.
+> 3. Save representative streaming output and real error responses as test fixtures where available. Do not fabricate error fixtures.
+> 4. Prepare the D1 database configuration and deployment setup.
+> 5. Review the Cloudflare Access and WebSocket architecture.
+> 6. Identify how CPU time will be measured.
+>
+> Do not deploy anything yet.
+> Do not start frontend development.
+> Do not push additional commits without my approval.
+> Run relevant tests and document all findings.
+> Tell me when the deployment is ready for approval.
+
+### Follow-up prompt
+
+> Understood. Proceed with the scheduled 14-incident evaluation after the allowance resets.
+> Please save the complete results in PHASE1_FINAL_EVALUATION.md, including:
+>
+> - Individual incident results.
+> - Severity and likely root cause.
+> - Complete three-phase resolution plans.
+> - Validation results.
+> - Any potentially harmful or questionable recommendations.
+> - Execution time and AI usage.
+> - Overall pass rate.
+>
+> Do not modify the prompts during the evaluation. If anything fails, document it rather than silently changing the results.
+> Do not deploy, push or start Phase 2.
+> After completion, present the results for review and wait for my approval.
+
+### What was done
+
+Reviewed and revised the resolution prompt, tested long logs, saved real fixtures, and prepared the D1 schema, Access verification, temporary diagnostic routes, and deployment steps.
+
+### What verification changed
+
+| Assumption | What was found | Result |
+| --- | --- | --- |
+| A valid plan is a usable plan | 3 of 10 valid plans gave harmful advice | Safety rules added to the prompt, and plans stay advisory |
+| About four characters per token | Logs average 2.6 and IDs 1.6 | Estimates use 2 |
+| A used-up allocation returns `3036` | It returned `4006` | Both are handled |
+| The allocation resets at 00:00 UTC | Calls were still refused seven hours later | No reset time is promised |
+
+### Outcome
+
+Open. The final 14-incident evaluation has not run, because every call was refused. See PHASE1_FINAL_EVALUATION.md. Nothing was committed, pushed, or deployed.
+
+## Entry 7: Stop retries and move out of OneDrive
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+> We need to stop spending time on repeated quota retries and stabilize the project.
+> Please do the following:
+> PHASE A — STOP RETRIES
+>
+> 1. Stop all automatic Cloudflare AI quota polling.
+> 2. Stop any unnecessary background processes and alarms.
+> 3. Preserve all existing evaluation logs.
+> 4. Do not make additional AI requests.
+>
+> PHASE B — FIX ONEDRIVE
+>
+> 1. Prepare the project in C:\dev\edgepilot.
+> 2. Ensure all files are physically available locally, not cloud placeholders.
+> 3. Verify database migrations are present and readable.
+> 4. Check that no files or changes are lost during the move.
+> 5. Run npm run check from the new location.
+> 6. Verify all 54 tests, lint, formatting, type-checking and build.
+>
+> PHASE C — DOCUMENTATION
+>
+> 1. Preserve PHASE1_FINAL_EVALUATION.md.
+> 2. Clearly document that the 14-incident evaluation has not completed.
+> 3. Record Cloudflare's observed quota behaviour without claiming an unverified rolling reset.
+> 4. Update IMPLEMENTATION_PLAN.md.
+> 5. Document remaining deployment blockers.
+>
+> PHASE D — QUOTA INVESTIGATION
+> Research the actual Cloudflare Workers AI free allocation behaviour.
+> Determine whether the limit is daily, rolling, account-wide or model-specific.
+> Do not make live AI requests during this investigation.
+> IMPORTANT:
+>
+> - No paid plan upgrades.
+> - No deployment.
+> - No GitHub push.
+> - No Phase 2.
+> - Do not overwrite the existing project without verifying the new copy.
+>
+> Report the results and wait for approval.
+
+### What was done
+
+Stopped the quota checks and the alarm. Copied the project, its Git history, and all evaluation logs to `C:\dev\edgepilot`, compared every file by hash, and ran all checks there. Researched the allocation from documentation, public reports, and recorded usage.
+
+### What verification changed
+
+| Assumption | What was found | Result |
+| --- | --- | --- |
+| The late reset was specific to this account | Several other free accounts report the same | Recorded as a known, unresolved problem |
+| The limit is a rolling 24 hours | Public evidence fits, but Cloudflare has not confirmed it | Recorded as unconfirmed |
+
+### Outcome
+
+The project is stable in its new location. The 14-incident evaluation is still not complete. Nothing was committed, pushed, or deployed.
+
+## Entry 8: Commit the stabilized Phase 1 work
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+> Yes, commit the Phase 1 changes locally in C:\dev\edgepilot.
+> Before committing:
+>
+> 1. Confirm the active repository is C:\dev\edgepilot.
+> 2. Verify Git history and remote still point to the correct EdgePilot repository.
+> 3. Check that all 54 tests pass.
+> 4. Run lint, formatting, type-checking and production build.
+> 5. Review all modified files.
+> 6. Ensure evaluation logs, credentials, .env files and personal information are excluded.
+> 7. Include the updated Phase 1 documentation.
+> 8. Confirm the OneDrive backup is not being modified.
+>
+> Create a local commit with message:
+> "chore: stabilize Phase 1 and document evaluation blockers"
+> After committing, report:
+>
+> - Commit hash.
+> - Files included.
+> - Test results.
+> - Git status.
+> - Current branch and remote.
+>
+> Do not push, deploy, upgrade Cloudflare or run live AI calls.
+> Wait for my approval.
+
+### What was done
+
+Reviewed the changes, scanned them for private data, ran every check, and committed locally.
+
+### Outcome
+
+Phase 1 stays open for the items in IMPLEMENTATION_PLAN.md. Nothing was pushed or deployed.
+
 ## Entry template
 
 ```markdown

@@ -6,6 +6,7 @@ An AI-powered incident management platform built on Cloudflare Workers.
 
 - [Architecture](ARCHITECTURE.md)
 - [Implementation plan](IMPLEMENTATION_PLAN.md)
+- [Deployment](DEPLOYMENT.md)
 - [Prompt history](PROMPT_HISTORY.md)
 
 ## Development
@@ -38,4 +39,6 @@ npm run dev
 npm run eval:ai
 ```
 
-This calls the real Llama 3.3 model and **uses your Workers AI allocation**. It runs three sample incidents by default. Set `EVAL_INCIDENTS=10` to run them all, which should use roughly a quarter to a third of the free daily allocation.
+This calls the real Llama 3.3 model and **uses your Workers AI allocation**. It runs three sample incidents by default. Set `EVAL_INCIDENTS=14` to run them all, which should use roughly 40% of the free daily allocation.
+
+`npm run eval:limits` tests long logs up to the model's context limit. It uses about 2,000 neurons.

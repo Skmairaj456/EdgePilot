@@ -1,0 +1,43 @@
+{
+  "id": "chatcmpl-d22a74f3-8079-4dbf-be2f-ff16dd50dc15",
+  "object": "chat.completion",
+  "created": 1797372722,
+  "model": "@cf/meta/llama-3.3-70b-json",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "{\"executiveSummary\":\"The checkout process started timing out at 14:05 UTC, resulting in approximately 30% of",
+        "refusal": null,
+        "annotations": null,
+        "audio": null,
+        "function_call": null,
+        "reasoning": null
+      },
+      "logprobs": null,
+      "finish_reason": "length",
+      "stop_reason": null,
+      "token_ids": null,
+      "routed_experts": null
+    }
+  ],
+  "service_tier": null,
+  "usage": {
+    "prompt_tokens": 340,
+    "completion_tokens": 25,
+    "total_tokens": 365,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "neurons": 14.187141418457031
+  },
+  "prompt_logprobs": null,
+  "prompt_token_ids": null,
+  "prompt_text": null,
+  "kv_transfer_params": null,
+  "ec_transfer_params": null,
+  "metrics": null,
+  "response": "{\"executiveSummary\":\"The checkout process started timing out at 14:05 UTC, resulting in approximately 30% of",
+  "tool_calls": []
+}

@@ -2,6 +2,7 @@ node_modules/
 .cloudflare/
 dist/
 coverage/
+evaluation-logs/
 *.tsbuildinfo
 
 # Secrets

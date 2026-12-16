@@ -1,6 +1,6 @@
 # EdgePilot Implementation Plan
 
-**Status:** approved on 2026-12-16. Phase 0 is complete, apart from the first CI run, which needs a push. In Phase 1, the live AI evaluation is complete and its decision gate is met. The deployment, Access, and CPU checks remain. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design behind each phase.
+**Status:** approved on 2026-12-16. Phase 0 is complete, including the first GitHub Actions run, which [passed](https://github.com/Skmairaj456/EdgePilot/actions/runs/49658765671) on commit `22f879c`. In Phase 1, the first live AI evaluation met its decision gate. The final 14-incident evaluation has **not** completed, because Cloudflare refused every call. The deployment, Access, and CPU checks need a deployment. The project now lives in `C:\dev\edgepilot`, outside OneDrive. See [ARCHITECTURE.md](ARCHITECTURE.md) for the design behind each phase.
 
 ## Approach
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | Approve the decisions in ARCHITECTURE.md section 1 | You | Everything |
 | Install Node 24 LTS (24.22 or later) | You | Everything |
-| Agree to move the project out of OneDrive, for example to `C:\dev\edgepilot` | You | Phase 0 |
+| Move the project out of OneDrive, to `C:\dev\edgepilot` (done) | You | Phase 0 |
 | Cloudflare account, signed in with `cf auth login` | You | Phase 1 |
 | Workers Paid plan, or acceptance of about six investigations a day | You | Phase 1 onward |
 | Zero Trust enabled on the account | You | Phase 1 |
@@ -80,17 +80,37 @@ Dependency rules, enforced by lint: `shared` imports nothing from the other fold
 
 **Done when:** a clean clone installs, all checks pass, and the page loads the health result locally.
 
+- [x] First GitHub Actions run passed on 2026-12-15 (UTC): clean install, types, lint, formatting, tests, and build.
+
 ### Phase 1: Prove the risky parts (in progress)
 
 Ready: stage schemas, prompts, response parsing, ten sample incidents, and the evaluation script (`npm run eval:ai`). All ten incidents pass on the live model, so the AI decision gate is met.
 
 - [x] Call Llama 3.3 with the real stage schemas against ten sample incidents. Record validity, latency, and token use.
 - [x] Observe the real streaming format.
-- [ ] Save the streaming format and real error objects as test fixtures. No errors have occurred yet.
-- [ ] Review the quality of the resolution plans, and test long logs.
+- [x] Save the streaming format and real error objects as test fixtures. Capacity and server timeout errors have not occurred, so they have no fixture.
+- [x] Review the ten resolution plans. Three contained harmful advice, so the resolution prompt was revised.
+- [x] Test long logs up to the context limit.
+- [x] Move the project out of OneDrive and pass all checks there.
+- [ ] Run the final 14-incident evaluation with the revised prompt. Two attempts were refused before reaching the model. See [PHASE1_FINAL_EVALUATION.md](PHASE1_FINAL_EVALUATION.md).
+- [x] Prepare the D1 schema and deployment steps. See [DEPLOYMENT.md](DEPLOYMENT.md).
+- [x] Review the Access and WebSocket design, and write the token verification.
+- [x] Choose how to measure CPU time.
+- [ ] Enable Zero Trust on the account (you).
 - [ ] Create the D1 database and deploy the skeleton.
 - [ ] Put Access in front of the hostname and confirm that a WebSocket connects through it.
-- [ ] Measure CPU time.
+- [ ] Measure CPU time on the deployed Worker.
+- [ ] Remove the temporary diagnostic routes.
+
+**Blocking deployment:**
+
+| Blocker | Who |
+| --- | --- |
+| The 14-incident evaluation must run and be reviewed | Assistant runs it after approval, you review |
+| Zero Trust must be enabled on the account. Setup asks for payment details, even on the free plan. | You |
+| Creating the database, the Access application, and the deployment each change the account | You approve |
+
+The first migration and the Access verification were planned for Phase 2. They were brought forward because the deployment checks need them.
 
 **Done when:** results are written into ARCHITECTURE.md section 13.
 
@@ -98,8 +118,8 @@ Ready: stage schemas, prompts, response parsing, ten sample incidents, and the e
 
 ### Phase 2: Data, identity, and API
 
-- Add migrations, repositories with mandatory ownership, and secret redaction.
-- Add Access verification, the development identity, and its production guard.
+- Add repositories with mandatory ownership, and secret redaction.
+- Add the development identity and its production guard.
 - Add conversation, incident, and preference routes with shared schemas and the error format.
 
 **Done when:** integration tests pass, including one proving that each route returns 404 for another user's records.

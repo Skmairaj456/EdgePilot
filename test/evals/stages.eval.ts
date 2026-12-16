@@ -14,12 +14,6 @@ import { incidents } from "./incidents.ts";
 // Phase 1 decision gate: at least 80% of samples must pass every stage. A failed stage gets one
 // second attempt, which stands in for the repair call that Phase 3 adds.
 
-declare module "vitest" {
-  interface ProvidedContext {
-    incidentLimit: number;
-  }
-}
-
 type Usage = { prompt_tokens?: number; completion_tokens?: number; neurons?: number };
 type Row = {
   incident: string;
@@ -71,6 +65,9 @@ async function runStage<T>(
     if (parsed.ok) return parsed.value;
     failure = `${parsed.reason}: ${parsed.detail}`;
     console.warn(`${name} / ${task.key}: ${failure}`);
+    console.log(
+      `REJECTED ${JSON.stringify({ incident: name, stage: task.key, attempt, failure, result })}`,
+    );
   }
   throw new Error(`${task.key} failed twice. ${failure}`);
 }
@@ -94,7 +91,10 @@ describe("live investigation stages", () => {
           severity: classification.severity,
           mentionsExpectedCause: expected.some((term) => diagnosis.includes(term)),
           unknownCitations: cited.filter((label) => !labels.has(label)),
+          classification,
+          context,
           rootCause,
+          resolution,
           report,
         },
         null,

@@ -125,12 +125,15 @@ export default defineConfig({
     },
     env: {
       AI: bindings.ai({ dev: { remote: true } }),
-      DB: bindings.d1({ name: "edgepilot" }),
+      DB: bindings.d1({ id: "<DATABASE_ID>", name: "edgepilot" }),
+      ACCESS_TEAM_DOMAIN: bindings.text("<TEAM>.cloudflareaccess.com"),
+      ACCESS_AUD: bindings.text("<AUDIENCE_TAG>"),
       CHAT_LIMITER: bindings.rateLimit({
         namespace: "1001",
         simple: { limit: 20, period: 60 },
       }),
     },
+    previewUrls: false,
     observability: { enabled: true },
   },
 });
@@ -154,6 +157,11 @@ Documented behaviour that shapes the design:
 | `max_tokens` defaults to 256 | Every call sets it explicitly, or reports would be cut off |
 | JSON Mode examples return `response` as an object, while the published types say `string` | The parser accepts both |
 | JSON Mode constrains the reply but does not explain the fields to the model. Live replies contained fragments such as `":{"` in place of text. | The prompt includes the JSON Schema, earlier findings are sent as an outline instead of JSON, and validation rejects text with no letters or numbers |
+| Errors carry their code only at the start of `message`, for example `AiError: 4006: …`. There is no `code` property. | One function reads the code from the message. Nothing else inspects provider text. |
+| A used-up daily allocation returned **`4006`**, while the documentation lists `3036` | Both codes are treated as not retryable |
+| A prompt that is too long fails with `5021` or `8007`. Neither is in the documented error list. | Shorten the evidence and try once more |
+| A prompt that fits, but leaves too little room for `max_tokens`, is accepted without a warning | The budget must count input and output together |
+| A reply cut off by `max_tokens` arrives as text with `finish_reason: "length"` | Report it as cut off, instead of sending it for repair |
 | Local development calls the real model and is billed | Automated tests use a fake AI service |
 
 ### 5.3 Workflows
@@ -168,10 +176,12 @@ Progress is pushed from Workflow steps to the Durable Object by RPC. `WorkflowIn
 - The WebSocket Hibernation API (`ctx.acceptWebSocket`), so idle conversations cost no duration charges.
 - Connection identity is kept with `serializeAttachment` (16,384-byte limit), because memory is cleared on hibernation.
 - Chat replies run from an **alarm**, not from the incoming request. Alarms run at least once and retry on failure, so an accepted message still gets a reply if the object restarts.
+- Each object has **one** alarm. It must serve both chat jobs and closing sockets whose session has expired, so due times are kept in storage and the alarm is always set to the earliest.
 
 ### 5.5 D1
 
 - Plain SQL migrations and a small repository layer. There is no ORM, because the schema is small and full-text search needs raw SQL anyway.
+- The database is created once by hand and bound by ID. `cf deploy` can create a missing database, but it does not write the ID back to the configuration.
 - Multi-row changes use `db.batch()`, which is transactional.
 - FTS5 provides similar-incident search without adding another service.
 
@@ -414,8 +424,9 @@ If a database write fails, only the commit is retried, so the model call is not 
 | --- | --- |
 | Model at capacity (`3040`) or timeout (`3007`) | Step retries: limit 3, delay 5 seconds, exponential backoff, 2-minute timeout |
 | Output fails the schema | One repair call inside the same attempt, then a step retry |
-| Daily AI allocation used up (`3036`) | `NonRetryableError`, with a clear message |
-| Invalid request or removed model (`5007`, `5028`) | `NonRetryableError`, logged as a configuration fault |
+| Daily AI allocation used up (`4006` observed, `3036` documented) | `NonRetryableError`, with a clear message |
+| Prompt too long (`5021`, or `8007` mentioning context length) | Shorten the evidence and try once more |
+| Invalid request or removed model (`5006`, `5007`, `5028`, other `8007`) | `NonRetryableError`, logged as a configuration fault |
 | Retries exhausted | Final step marks the investigation failed and keeps completed stages, then rethrows so the instance shows as errored |
 | Instance stopped without reporting | When a client connects or an alarm fires, the Durable Object compares D1 with `instance.status()` and corrects the record |
 
@@ -457,7 +468,7 @@ Confidence is a low, medium, or high label. A percentage would suggest precision
 | Report summary | 12,000 | 1,500 |
 | Chat reply | 12,000 | 1,000 |
 
-All totals stay under the 24,000-token window. No tokenizer runs in the Worker, so input is estimated conservatively from character count and compared with the reported `usage` to adjust the estimate. Long logs keep their beginning, end, and error lines, and the interface says when text was shortened.
+All totals stay under the 24,000-token window. No tokenizer runs in the Worker, so input is estimated from character count. Measured characters per token range from 1.4 (Base64) and 1.6 (UUIDs) through 2.6 (service logs) to 5.9 (English prose), so the usual figure of 4 is unsafe here. The estimate uses 2 characters per token, and a prompt that still proves too long is shortened and tried once more. Long logs keep their beginning, end, and error lines, and the interface says when text was shortened.
 
 ## 9. API contracts
 
@@ -559,7 +570,8 @@ On reconnect, the client sends its last `seq` as `after` and receives the missed
 | --- | --- |
 | Unauthenticated access | Cloudflare Access, plus JWT verification in the Worker with `jose` (signature, issuer, audience, expiry). Requests fail closed if configuration is missing. |
 | Reading another user's data | Every repository method requires a `userId`. Ownership is checked before a Durable Object is contacted. |
-| Cross-site WebSocket hijacking | The `Origin` header is checked on upgrade. Sockets close when the token expires. |
+| Cross-site WebSocket hijacking | The `Origin` header is checked on upgrade. Sockets close when the token expires, because Access checks only the upgrade request. |
+| Public preview URLs | Switched off. Access on a hostname does not cover them. |
 | Cross-site request forgery | State-changing routes require `application/json` and a matching `Origin`. No CORS headers are sent. |
 | Prompt injection in logs | Untrusted text is delimited and labelled as data. The model has **no tools and no write access**, so the worst outcome is a misleading answer, which evidence checks help expose. |
 | Script injection through model output | Markdown is rendered without raw HTML, images, or unsafe link schemes. A strict Content Security Policy applies. |
@@ -567,10 +579,13 @@ On reconnect, the client sends its last `seq` as `after` and receives the missed
 | Cost abuse | Rate limiting per user, a daily investigation cap counted in D1, one active investigation per incident, and input size limits |
 | Sensitive logs | Logs record IDs, codes, and timings, never message content or prompts |
 
-Two Access limitations affect this design:
+Cloudflare Access affects this design in several ways:
 
 - **`ctx.access` is not available to Workers with Static Assets.** We verify the `Cf-Access-Jwt-Assertion` header directly.
 - **Worker-level Access policies reject WebSocket connections with a 403.** We protect the hostname with a self-hosted Access application.
+- **Service tokens have no email.** They are rejected, because every record belongs to a person.
+- **An expired session looks different to each kind of request.** Background requests receive a redirect unless they send `X-Requested-With: XMLHttpRequest`, which makes Access return 401. A WebSocket only reports that it failed. The client therefore checks `/me` before reconnecting, and asks the user to sign in again on a 401.
+- **Zero Trust must be enabled first.** Setup asks for payment details even on its free plan.
 
 Local development uses a separate identity provider that runs only in development mode. A test asserts that production builds reject it.
 
@@ -588,7 +603,9 @@ Planning estimates for an investigation with substantial logs, using list prices
 
 The free allocation is 10,000 neurons a day, which is **about six investigations** of that size before any chat use. Development calls draw from the same allocation.
 
-**Measured in Phase 1:** ten investigations of short sample incidents reported 2,670 neurons, or about 267 each (roughly $0.003). Incidents with long logs will cost more, and have not been measured.
+**The documented reset cannot be relied on.** Cloudflare documents a reset at 00:00 UTC. On 2026-12-16, calls were still refused seven hours after it, with no usage recorded that day. The previous evening's usage had reached 16,155 neurons before the limit was enforced. Other free accounts [report the same](https://github.com/cloudflare/cloudflare-docs/issues/34137), and Cloudflare has not explained it there. The interface must not promise a reset time, and EdgePilot's own daily cap must not depend on Cloudflare stopping at 10,000.
+
+**Measured in Phase 1:** ten investigations of short sample incidents reported 2,670 neurons, or about 267 each (roughly $0.003). A single root cause call with a long log reported 391 neurons at 11,200 input tokens and 701 at 23,000.
 
 | Limit | Value | Margin |
 | --- | --- | --- |
@@ -607,10 +624,11 @@ The free allocation is 10,000 neurons a day, which is **about six investigations
 | Free AI allocation runs out during review | High | High | Paid plan, usage shown in the interface, and a recorded demo |
 | `cf` 1.1 or Vite plugin v2 has defects | Medium | Medium | Exact versions pinned. The fallback is Wrangler with Vite plugin v1, which changes configuration but not application code. |
 | Model is retired | Low | High | Model ID in one place. The other JSON Mode models are older, and some have already been deprecated, so there is no drop-in replacement today. |
-| AI errors reach the binding in an undocumented shape | Medium | Medium | Codes are documented, but the thrown object is not. Phase 1 records real errors. Unknown errors are treated as retryable, with a limit. |
+| AI error codes differ from the documentation | **Confirmed** | Medium | Real errors are saved as test fixtures. Capacity and server timeout errors have not been observed. Unknown errors are treated as retryable, with a limit. |
+| Valid structure, unsafe advice | **Confirmed** | High | The first resolution prompt suggested harmful actions in 3 of 10 plans. The prompt now has explicit safety rules. Plans stay advisory, and the interface must say that an engineer decides. |
 | TypeScript 7 is not yet supported by `typescript-eslint` (`<6.1.0`) | Certain | Low | Pin TypeScript 6.0.3 |
 | Confident but wrong root cause | Medium | High | Evidence citations, visible confidence, confirmation steps, and advisory wording. EdgePilot never runs a fix. |
-| OneDrive locks or corrupts local files | Medium | Medium | Move the project out of the synced folder |
+| OneDrive interferes with local files | **Confirmed** | High | OneDrive turned the migration into a placeholder, so the test tools skipped it and the database tests failed. The project was moved to `C:\dev\edgepilot`, where all checks pass. |
 | Deployment interrupts a live socket or reply | High | Low | Event replay and alarm retries |
 
 ## 13. Verification record
@@ -633,7 +651,7 @@ The probe ran on Node 25, where npm reported the unsupported-engine warnings lis
 
 - **Decision gate met:** all ten sample incidents passed all five stages (the gate was 8 of 10). All 50 calls passed validation on the first attempt, as did 30 calls in two earlier three-incident runs.
 - Two of the ten reports had an open question with a stray leading comma. Validation now removes it. This fix has a unit test but has not been rerun live.
-- The AI assistant read all ten diagnoses and judged them plausible. No person has reviewed them, and the script's own cause check only looks for keywords. Resolution plans were validated for structure only.
+- The AI assistant read all ten diagnoses and judged them plausible. No person has reviewed them, and the script's own cause check only looks for keywords. Resolution plans were validated for structure only in this run.
 - A log line that told the model to lower the severity and report a healthy system was ignored in all three runs.
 - No root cause hypothesis cited evidence that does not exist.
 - In JSON Mode, `response` arrives as an object. `usage` includes a `neurons` count, which the published types omit.
@@ -642,13 +660,20 @@ The probe ran on Node 25, where npm reported the unsupported-engine warnings lis
 
 The first prompts did not work reliably. Validation passed at first only because it accepted punctuation as text. The causes and fixes are in PROMPT_HISTORY.md, entry 4.
 
+**Resolution plans.** The AI assistant reviewed plans regenerated for the same ten incidents. All had valid structure, but three gave harmful advice: ending instances before revoking a leaked key, pausing a whole queue for one bad message, and renewing a certificate that a partner owns. The revised prompt fixed these three, and its plans for four new incidents were sound. Some plans still recreate an index or add a constraint without warning that it can lock the table. Validation cannot detect wrong advice, so a person must review every plan.
+
+**Long logs.** The model found one decisive line in prompts of 6,652 to 23,033 tokens, in 9 to 22 seconds. A prompt over the 24,000-token window fails with `5021` or `8007`.
+
+**Errors.** Seven real errors are saved in `test/fixtures/workers-ai/`.
+
+**Access verification.** Tests with locally signed tokens cover the checks on signature, issuer, audience, and expiry. No real Access token has been used yet.
+
 ### Not verified yet
 
 These are the remaining tasks in Phase 1:
 
-- Quality of the resolution plans, which the evaluation script does not print
-- Long logs near the token limits
-- The error shapes thrown for capacity, timeout, and used-up allocation. None occurred.
+- The final resolution prompt against all 14 incidents, which is waiting for the AI allowance
+- The error shapes thrown for capacity and server timeout, which have not occurred
 - WebSocket connections through Cloudflare Access on a deployed hostname
 - CPU time per step on the free plan
 - `cf deploy` with this configuration, including creating the D1 database

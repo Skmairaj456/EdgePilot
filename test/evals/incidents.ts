@@ -73,4 +73,32 @@ export const incidents: SampleIncident[] = [
     "inventory-service had a 30 second blip at 18:00 but the whole platform stayed down until 18:40.",
     "18:01 inventory-service rps=48000 (normal 900). All callers retry 10 times with no delay.",
   ),
+  // Added after the resolution prompt was revised, so they test it on incidents it was not written for.
+  incident(
+    "deletion job",
+    ["cleanup", "job", "retention"],
+    "Customers report missing invoices since this morning. About 61,000 rows are gone from the invoices table.",
+    "02:00 cleanup-job started: DELETE FROM invoices WHERE created_at < $1 -- retention_days=3 (was 3650 until yesterday)",
+    "The job runs every hour and is still enabled. Point-in-time recovery covers the last 7 days.",
+  ),
+  incident(
+    "provider outage",
+    ["provider", "payments-vendor", "third"],
+    "All card payments fail since 10:12 UTC. No changes on our side today.",
+    "10:12:40 ERROR payments POST https://api.payments-vendor.example/charge -> 503 Service Unavailable",
+    "payments-vendor status page: Major outage, investigating.",
+  ),
+  incident(
+    "hijacked admin account",
+    ["session", "account", "compromis", "hijack", "stolen"],
+    "An admin created three new admin users at 04:40. That engineer was asleep and did not do it.",
+    "04:38 login user=admin.lee ip=203.0.113.77 method=session-cookie (no MFA prompt). 04:41 export customers.csv rows=88012",
+  ),
+  incident(
+    "blocked table",
+    ["lock", "alter", "migration"],
+    "Every API request that writes to accounts hangs since 13:20. Reads are fine.",
+    "13:20 migration started: ALTER TABLE accounts ADD CONSTRAINT ... (still running, 52 million rows)",
+    "pg_stat_activity: 340 sessions wait_event_type=Lock relation=accounts",
+  ),
 ];

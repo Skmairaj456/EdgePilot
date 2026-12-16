@@ -1,3 +1,13 @@
-import { app } from "./http/app.ts";
+import { env } from "cloudflare:workers";
+import { createAccessVerifier } from "./auth/access.ts";
+import { createApp } from "./http/app.ts";
 
-export default app;
+const app = createApp(
+  createAccessVerifier({ teamDomain: env.ACCESS_TEAM_DOMAIN, audience: env.ACCESS_AUD }),
+);
+
+// The type is written out because `Env` is inferred from cloudflare.config.ts, which imports this file.
+const worker: ExportedHandler = {
+  fetch: (request, _env, ctx) => app.fetch(request, env, ctx),
+};
+export default worker;

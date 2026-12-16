@@ -8,6 +8,7 @@
     "src/worker",
     "src/shared",
     "test/integration",
+    "test/provided.d.ts",
     "test/evals",
     "cloudflare.config.ts",
     ".cloudflare/types"

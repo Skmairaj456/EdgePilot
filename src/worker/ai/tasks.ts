@@ -58,9 +58,19 @@ export const tasks = {
   }),
   resolution: defineTask({
     key: "resolution",
-    version: "1",
-    instructions:
-      "Plan how to resolve the incident: immediate mitigation, short-term fixes, and prevention. Give each action a risk level and a way to verify it worked.",
+    version: "3",
+    instructions: [
+      "Plan how to resolve the incident. List actions in the order they should be carried out, with at least one for each phase.",
+      "immediate: stops the harm within minutes. Prefer fully undoing or switching off the change that caused it over writing new code.",
+      "short_term: removes the cause itself. Adding capacity or raising a limit does not remove a cause.",
+      "preventive: would have stopped this incident or caught it earlier.",
+      "Rules for safe actions:",
+      "- If access may be compromised, revoke that access first, then save logs and other evidence before deleting anything.",
+      "- If one bad item blocks a queue or job, set that item aside and keep processing the rest. Stopping the whole process increases the backlog.",
+      "- Look at the host or service that is failing. If a partner or vendor runs it, we cannot fix or renew anything on it: contact them, and say what we do until they recover.",
+      "- risk is the chance that the action itself causes downtime, data loss, or blocked work. Name the safest form of the action, such as one that does not lock a table.",
+      "- verification is a specific measurement that shows the action worked, using values from the evidence where they exist.",
+    ].join("\n"),
     schema: resolutionSchema,
     maxTokens: 2000,
   }),
