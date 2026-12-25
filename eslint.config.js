@@ -7,6 +7,15 @@ const forbid = (group, message) => ({
   "no-restricted-imports": ["error", { patterns: [{ group, message }] }],
 });
 
+const aiOnly = {
+  selector: "MemberExpression[property.name='AI']",
+  message: "Only src/worker/ai may use the AI binding.",
+};
+const sqlOnly = {
+  selector: "CallExpression[callee.property.name='prepare']",
+  message: "Only src/worker/db may run SQL, so that ownership checks stay in one place.",
+};
+
 export default defineConfig([
   globalIgnores([".cloudflare/", "dist/", "coverage/"]),
   js.configs.recommended,
@@ -36,15 +45,9 @@ export default defineConfig([
   },
   {
     files: ["src/worker/**/*.ts"],
-    ignores: ["src/worker/ai/**"],
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "MemberExpression[property.name='AI']",
-          message: "Only src/worker/ai may use the AI binding.",
-        },
-      ],
-    },
+    rules: { "no-restricted-syntax": ["error", aiOnly, sqlOnly] },
   },
+  // A later block replaces the rule above, so each folder lists what still applies to it.
+  { files: ["src/worker/ai/**/*.ts"], rules: { "no-restricted-syntax": ["error", sqlOnly] } },
+  { files: ["src/worker/db/**/*.ts"], rules: { "no-restricted-syntax": ["error", aiOnly] } },
 ]);

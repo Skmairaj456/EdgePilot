@@ -12,11 +12,11 @@ describe("API", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it("returns the standard error format for unknown routes", async () => {
+  it("hides which routes exist from signed-out users, in the standard error format", async () => {
     const response = await get("/api/v1/nope");
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(401);
     const { error } = errorResponseSchema.parse(await response.json());
-    expect(error.code).toBe("not_found");
+    expect(error.code).toBe("unauthenticated");
     expect(error.requestId).toBe(response.headers.get("x-request-id"));
   });
 });

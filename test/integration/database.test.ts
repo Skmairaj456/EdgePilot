@@ -9,8 +9,12 @@ const run = (sql: string, ...values: unknown[]) =>
 
 beforeAll(async () => {
   await applyD1Migrations(env.DB, inject("migrations"));
-  await run("INSERT INTO users VALUES ('u1', 'engineer@example.com', NULL, 1, 1)");
-  await run("INSERT INTO conversations VALUES ('c1', 'u1', 'Checkout', 1, 1)");
+  await run(
+    "INSERT INTO users (id, email, display_name, created_at, last_seen_at) VALUES ('u1', 'engineer@example.com', NULL, 1, 1)",
+  );
+  await run(
+    "INSERT INTO conversations (id, user_id, title, created_at, updated_at) VALUES ('c1', 'u1', 'Checkout', 1, 1)",
+  );
   await run(
     "INSERT INTO incidents (id, user_id, conversation_id, title, description, created_at, updated_at) VALUES ('i1', 'u1', 'c1', 't', 'd', 1, 1)",
   );
@@ -58,11 +62,18 @@ describe("database schema", () => {
     expect(await match.first("incident_id")).toBe("i1");
   });
 
-  it("deletes everything that belongs to a conversation", async () => {
+  const count = () =>
+    env.DB.prepare(
+      "SELECT (SELECT count(*) FROM incidents) AS incidents, (SELECT count(*) FROM investigations) AS runs, (SELECT count(*) FROM messages) AS messages, (SELECT conversation_id FROM incidents) AS link",
+    ).first();
+
+  it("keeps the incident and its runs when the conversation is deleted", async () => {
     await run("DELETE FROM conversations WHERE id = 'c1'");
-    const left = env.DB.prepare(
-      "SELECT (SELECT count(*) FROM incidents) + (SELECT count(*) FROM investigations) + (SELECT count(*) FROM messages) AS n",
-    );
-    expect(await left.first("n")).toBe(0);
+    expect(await count()).toEqual({ incidents: 1, runs: 2, messages: 0, link: null });
+  });
+
+  it("deletes everything that belongs to a user", async () => {
+    await run("DELETE FROM users WHERE id = 'u1'");
+    expect(await count()).toEqual({ incidents: 0, runs: 0, messages: 0, link: null });
   });
 });

@@ -18,6 +18,8 @@ export default defineConfig(async () => ({
       },
       {
         // Runs inside workerd. Remote bindings are off, so tests can never call the live model.
+        // Tests exercise the production sign-in path.
+        define: { __LOCAL_DEV__: "false" },
         plugins: [cloudflareTest({ config: true, remoteBindings: false })],
         test: {
           name: "integration",

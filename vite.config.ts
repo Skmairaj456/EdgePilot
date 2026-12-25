@@ -1,10 +1,27 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { DEVELOPMENT_EMAIL } from "./src/worker/auth/development.ts";
 
-export default defineConfig(({ mode }) => ({
+/** Fails the build if the local sign-in, which checks nothing, is still in it. */
+const rejectDevelopmentIdentity: Plugin = {
+  name: "reject-development-identity",
+  apply: "build",
+  generateBundle(_options, bundle) {
+    for (const file of Object.values(bundle)) {
+      if (file.type === "chunk" && file.code.includes(DEVELOPMENT_EMAIL)) {
+        this.error(`${file.fileName} contains the development identity.`);
+      }
+    }
+  },
+};
+
+export default defineConfig(({ mode, command, isPreview }) => ({
+  // Not import.meta.env.DEV, because that is also true in a build that runs with NODE_ENV=development.
+  define: { __LOCAL_DEV__: JSON.stringify(command === "serve" && !isPreview) },
   plugins: [
+    rejectDevelopmentIdentity,
     react(),
     tailwindcss(),
     // Workers AI has no local version, so it needs a Cloudflare sign-in. Offline mode runs

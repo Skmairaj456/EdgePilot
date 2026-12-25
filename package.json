@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "deploy:check": "cf deploy --dry-run",
     "deploy": "cf deploy --no-provision",
+    "db:local": "cf d1 migrations apply 10ca1000-0000-4000-8000-000000000001 --local",
     "types": "cf workers types",
     "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.client.json && tsc -p tsconfig.node.json",
     "lint": "eslint .",

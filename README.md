@@ -23,8 +23,11 @@ npm run check
 To run the app without a Cloudflare account, use offline mode. Everything except AI works, and AI calls fail with an error:
 
 ```sh
+npm run db:local      # creates or updates the local database
 npm run dev:offline
 ```
+
+The local server signs you in as a fixed local user, without a password. That identity does not exist in a production build, where every route except `/api/v1/health` needs a Cloudflare Access sign-in. The screens still show demo data.
 
 The interface's code is in `src/client`. Screens get their data through `src/client/api/client.ts`. The demo data is in `src/client/demo`.
 

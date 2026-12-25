@@ -822,6 +822,242 @@ Reviewed the changes, confirmed that the backend is unchanged, scanned for priva
 
 Phase 2 is approved. Nothing was pushed or deployed, and no AI calls were made. Phase 2B has not started.
 
+## Entry 11: Phase 2B architecture review
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+````text
+EDGEPILOT — PHASE 2B: BACKEND INTEGRATION ARCHITECTURE REVIEW
+Act as a principal Cloudflare architect, senior backend engineer, and AI systems engineer.
+We have completed:
+
+* Phase 0: Project foundation.
+* Phase 1: Initial AI engine implementation and evaluation work.
+* Phase 2: Premium React frontend.
+
+The frontend is now publicly available in our GitHub repository:
+https://github.com/Skmairaj456/EdgePilot
+Your task is to prepare Phase 2B: integrating the frontend with the actual backend.
+IMPORTANT: THIS IS AN ARCHITECTURE REVIEW ONLY. DO NOT WRITE APPLICATION CODE YET.
+1. INSPECT THE EXISTING PROJECT
+Inspect:
+
+* Current Cloudflare Worker architecture.
+* Existing API endpoints.
+* D1 database schema and migrations.
+* Workers AI integration.
+* Investigation stage definitions.
+* Workflow implementation.
+* Durable Object implementation and configuration.
+* Authentication and authorization.
+* Frontend API abstraction.
+* Mock data and demo services.
+* Existing tests.
+
+Do not assume a feature exists just because it appears in the frontend.
+2. DATABASE INTEGRATION
+Determine how to persist:
+
+* Users and workspaces.
+* Incidents.
+* Conversations.
+* Messages.
+* Investigation results.
+* Workflow execution records.
+* User preferences.
+* Historical incident context.
+
+Review the existing D1 schema before proposing modifications.
+Avoid duplicate tables and unnecessary schema changes.
+3. API INTEGRATION
+Map every frontend screen to its required backend endpoints.
+Include:
+
+* Dashboard metrics.
+* Incident management.
+* Incident details.
+* AI conversations.
+* Investigation execution.
+* Workflow monitoring.
+* Investigation history.
+* Knowledge base.
+* Notifications.
+* Settings.
+
+For every endpoint specify:
+
+* HTTP method.
+* URL.
+* Request schema.
+* Response schema.
+* Authentication requirements.
+* Database operations.
+* Error handling.
+
+Identify endpoints that already exist and those that need implementation.
+4. AI ASSISTANT INTEGRATION
+Connect the existing AI investigation engine to the frontend.
+Preserve:
+
+* Llama 3.3 integration.
+* Existing stage schemas.
+* Validated prompts.
+* Output validation.
+* Error handling.
+* Investigation sequence.
+
+Design the conversation flow so that users can submit incidents and receive structured investigation results.
+Do not change the tested AI prompts or schemas without documenting and justifying the change.
+5. WORKFLOW INTEGRATION
+Determine how actual Cloudflare Workflow executions will be represented in the frontend.
+The interface must display:
+
+* Workflow status.
+* Current investigation stage.
+* Completed stages.
+* Failed stages.
+* Execution timestamps.
+* Final results.
+
+Distinguish actual execution states from UI-generated demo animations.
+6. MEMORY ARCHITECTURE
+Design persistent memory using the existing database and application architecture.
+Support:
+
+* Conversation history.
+* Previous incident retrieval.
+* Relevant historical context.
+* User preferences.
+* Contextual follow-up questions.
+
+Do not introduce a vector database unless there is a demonstrated requirement.
+7. SECURITY
+Review:
+
+* Authentication.
+* Authorization.
+* Workspace isolation.
+* API protection.
+* Input validation.
+* Rate limiting.
+* Secret management.
+* Database access boundaries.
+
+Do not assume the current authentication architecture is production-ready.
+8. FINAL DELIVERABLES
+Create:
+PHASE2B_ARCHITECTURE.md
+PHASE2B_API_MAPPING.md
+PHASE2B_IMPLEMENTATION_PLAN.md
+Include:
+
+* Existing functionality.
+* Missing functionality.
+* Proposed architecture.
+* Database changes.
+* API contracts.
+* Implementation sequence.
+* Testing strategy.
+* Security considerations.
+* Deployment dependencies.
+
+STRICT RULES
+
+* Do not modify existing application code.
+* Do not change AI prompts or schemas.
+* Do not modify database migrations.
+* Do not install dependencies.
+* Do not deploy.
+* Do not make live AI calls.
+* Do not push to GitHub.
+* Do not start implementation.
+
+Inspect first, document the findings, and wait for my approval.
+````
+
+### What was done
+
+Read the Worker, schema, AI code, tests, and every screen, and checked Cloudflare's current limits. Wrote PHASE2B_ARCHITECTURE.md, PHASE2B_API_MAPPING.md, and PHASE2B_IMPLEMENTATION_PLAN.md. No code changed.
+
+### What verification changed
+
+Running the proposed SQL showed that deleting a conversation would delete its incident, although the interface says that it stays.
+
+### Outcome
+
+Approved, with one change: incidents outlive their conversation.
+
+## Entry 12: Phase 2B, slice 1
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+````text
+I approve the Phase 2B direction with the following decisions:
+
+1. Workspaces are single-owner for the MVP. Keep the design extensible for future sharing.
+2. Use deterministic, fixed rules to decide when a message starts an investigation. Document and test these rules.
+3. Use polling for progress updates initially. Defer live connections.
+4. Keep the knowledge base as clearly labelled sample content. Do not add article-management functionality.
+5. Do not delete an incident when its conversation is deleted. The existing interface promises that incidents survive conversation deletion. Preserve that behaviour. Delete the conversation, messages and associated copied evidence safely, without deleting the incident itself.
+6. You may propose one additional follow-up-question prompt, but show me its exact text and intended behaviour for approval before implementing it. Do not modify the five existing tested prompts.
+
+You may now start Slice 1: sign-in foundations, user data and the new migration.
+Constraints:
+
+* Local development only.
+* No deployment, Git push or commit.
+* No live AI calls.
+* Do not enable Cloudflare Zero Trust or request payment details.
+* Do not modify the five existing tested prompts or schemas.
+* Do not weaken existing security checks.
+* Keep production authentication clearly separated from any local development identity. Do not claim production authentication is complete until it has been properly implemented and verified.
+* Run the relevant tests, migration checks, type checks, lint and build.
+* Show me the files changed, migration SQL, authentication design, security implications and test results when Slice 1 is complete.
+
+Stop after Slice 1 and wait for my review. Do not proceed to Slice 2 automatically.
+````
+
+### What was done
+
+Built migration `0002`, authentication for every route except `/health`, request checks, secret redaction, and the profile, preference, and workspace routes. Recorded the six decisions in the Phase 2B documents.
+
+### What verification changed
+
+The original schema tied each incident to its conversation, so the migration replaces that column. Each protection was removed in turn to confirm that a test fails without it.
+
+### Outcome
+
+Built and tested locally. Not committed, pushed, or deployed, and no AI calls were made. Sign-in with a real Cloudflare Access token is untested.
+
+## Entry 13: Phase 2B, slice 2
+
+**Date:** 2026-12-16
+**Assistant:** Claude Opus 5.5 in Claude Code
+
+### Prompt
+
+````text
+Start Slice 2
+````
+
+### What was done
+
+Built the conversation, message, incident, investigation, overview, status, and notification routes on D1. Messages are saved, but nothing starts an investigation yet.
+
+### What verification changed
+
+The server's lists and metrics are compared with the demo's for the same incidents. Deleting a conversation erases copied evidence text but keeps its label, so that a later run cannot reuse a label that an old report cites. Notifications cover all workspaces, because reading is recorded per user.
+
+### Outcome
+
+Built and tested locally. Not committed, pushed, or deployed, and no AI calls were made.
+
 ## Entry template
 
 ```markdown
