@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useApi, useResource } from "../../api/context.ts";
 import { copyText } from "../../lib/browser.ts";
 import { bestRun, reportMarkdown, stepOutput } from "../../lib/report.ts";
+import { InvestigateAgain } from "../investigation/RunControls.tsx";
 import { StageTimeline } from "../investigation/StageTimeline.tsx";
 import { Button, ButtonLink } from "../ui/Button.tsx";
 import { Confidence, DemoTag, RunStatusTag, SeverityTag, StageTrack } from "../ui/Indicators.tsx";
@@ -11,7 +12,14 @@ import { Load, Skeleton } from "../ui/States.tsx";
 import { useToast } from "../ui/Toasts.tsx";
 
 /** An incident and its investigation, inside a conversation. */
-export function InvestigationCard({ incidentId }: { incidentId: string }) {
+export function InvestigationCard({
+  incidentId,
+  runId,
+}: {
+  incidentId: string;
+  /** The run to show. Without it, the best one is shown. */
+  runId?: string | null;
+}) {
   const api = useApi();
   const toast = useToast();
   const resource = useResource(`incident:${incidentId}`, (a) => a.getIncident(incidentId));
@@ -19,14 +27,14 @@ export function InvestigationCard({ incidentId }: { incidentId: string }) {
     <div className="rounded-lg border border-line bg-panel">
       <Load resource={resource} skeleton={<Skeleton className="h-52 rounded-lg" />}>
         {(incident) => {
-          const run = bestRun(incident);
+          const run = incident.investigations.find((r) => r.id === runId) ?? bestRun(incident);
           const cause = run && stepOutput(run, "root_cause")?.hypotheses[0];
           return (
             <>
               <div className="space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                   <SeverityTag severity={incident.severity} hint />
-                  <span className="font-mono text-xs text-fg-3">{incident.id}</span>
+                  <span className="font-mono text-xs text-fg-3">{incident.ref}</span>
                   {api.source === "demo" && <DemoTag>Sample result</DemoTag>}
                 </div>
                 <h2 className="text-lg font-semibold">
@@ -66,6 +74,7 @@ export function InvestigationCard({ incidentId }: { incidentId: string }) {
                 <ButtonLink to={`/incidents/${incident.id}`} icon={ArrowUpRight}>
                   Open incident
                 </ButtonLink>
+                {run === incident.investigations[0] && <InvestigateAgain incident={incident} />}
                 {run?.status === "completed" && (
                   <Button
                     variant="ghost"

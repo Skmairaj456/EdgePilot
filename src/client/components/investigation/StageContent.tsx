@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { Link } from "react-router";
 import type {
   Classification,
   IncidentContext,
@@ -21,7 +22,10 @@ export const evidenceSource: Record<EvidenceItem["source"], string> = {
   preference: "Saved preference",
 };
 
+const REMOVED = "This text was deleted together with its conversation.";
+
 export function EvidenceBody({ item }: { item: EvidenceItem }) {
+  if (item.removed) return <p className="text-fg-3">{REMOVED}</p>;
   return item.source === "log_excerpt" ? (
     <pre
       tabIndex={0}
@@ -30,7 +34,17 @@ export function EvidenceBody({ item }: { item: EvidenceItem }) {
       {item.content}
     </pre>
   ) : (
-    <p className="text-fg-2">{item.content}</p>
+    <div>
+      <p className="whitespace-pre-line text-fg-2">{item.content}</p>
+      {item.sourceIncidentId && (
+        <Link
+          to={`/incidents/${item.sourceIncidentId}`}
+          className="mt-2 inline-block rounded-sm text-sm text-accent hover:underline"
+        >
+          Open that incident
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -43,7 +57,7 @@ export function EvidenceRefs({ labels, evidence }: { labels: string[]; evidence:
         const item = evidence.find((e) => e.label === label);
         if (!item) return null;
         return (
-          <Tooltip key={label} content={item.content}>
+          <Tooltip key={label} content={item.content.slice(0, 300) || REMOVED}>
             <button
               type="button"
               aria-label={`Show evidence ${label}`}

@@ -1,3 +1,4 @@
+import { useApi } from "../../api/context.ts";
 import type { Investigation } from "../../api/types.ts";
 import { cx } from "../../lib/cx.ts";
 import { duration, stageLabel, stepStatusLabel } from "../../lib/format.ts";
@@ -10,6 +11,7 @@ const percent = (fraction: number) => `${fraction * 100}%`;
 
 /** When each stage ran and for how long, on one shared axis. */
 export function ExecutionTimeline({ run }: { run: Investigation }) {
+  const { source } = useApi();
   const { bars, ticks } = ganttLayout(run);
   // On a phone, the bar moves below the name and the duration.
   const columns =
@@ -92,8 +94,8 @@ export function ExecutionTimeline({ run }: { run: Investigation }) {
       </ol>
       {bars.some((bar) => bar?.open) && (
         <p className="border-t border-line pt-3 text-xs text-fg-3">
-          The dashed bar is a stage that has not finished, so its length is not measured. This is a
-          fixed sample and will not advance.
+          The dashed bar is a stage that has not finished, so its length is not measured.
+          {source === "demo" && " This is a fixed sample and will not advance."}
         </p>
       )}
     </div>

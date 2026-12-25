@@ -15,10 +15,7 @@ export function ApplicationSettings() {
   const toast = useToast();
   const [now] = useState(() => Date.now());
   return (
-    <SettingsSection
-      title="Application"
-      description="Appearance and dates. Changes apply at once and are saved in this browser."
-    >
+    <SettingsSection title="Application" description="Appearance and dates. Changes apply at once.">
       <div className="divide-y divide-line">
         <SettingRow label="Theme" hint="Dark is the default.">
           <Segmented

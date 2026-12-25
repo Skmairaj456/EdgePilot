@@ -1,7 +1,7 @@
 import { Menu as MenuIcon, Monitor, Moon, Search, Sun } from "lucide-react";
 import { type ReactNode, useEffect } from "react";
 import { Link } from "react-router";
-import { useApi } from "../../api/context.ts";
+import { useApi, useConnectionLost } from "../../api/context.ts";
 import { usePreferences } from "../../app/preferences.tsx";
 import { cx } from "../../lib/cx.ts";
 import { IconButton } from "../ui/Button.tsx";
@@ -50,6 +50,7 @@ type Props = {
 export function Page({ title, crumbs, actions, full, children }: Props) {
   const { openSearch, openNavigation } = useShell();
   const { source } = useApi();
+  const lost = useConnectionLost();
   useEffect(() => {
     document.title = `${title} · EdgePilot`;
   }, [title]);
@@ -109,9 +110,14 @@ export function Page({ title, crumbs, actions, full, children }: Props) {
           <ThemeMenu />
           <UserMenu />
         </div>
+        {lost && (
+          <p role="alert" className="border-t border-line px-4 py-1.5 text-xs text-sev3 sm:px-5">
+            The connection was lost. This is the last known state, and it may be out of date.
+          </p>
+        )}
         {source === "demo" && (
           <p className="border-t border-line px-4 py-1.5 text-xs text-fg-3 sm:hidden">
-            Demo data. No backend or AI model is connected yet.
+            Demo data. No AI model produced it.
           </p>
         )}
       </header>

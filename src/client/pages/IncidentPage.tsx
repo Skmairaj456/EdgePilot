@@ -10,6 +10,7 @@ import {
   OverviewTab,
   TimelineTab,
 } from "../components/incidents/IncidentTabs.tsx";
+import { InvestigateAgain } from "../components/investigation/RunControls.tsx";
 import { ResolveDialog } from "../components/incidents/ResolveDialog.tsx";
 import { Page } from "../components/layout/Page.tsx";
 import { Button } from "../components/ui/Button.tsx";
@@ -36,10 +37,10 @@ function Detail({ incident }: { incident: IncidentDetail }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <span className="font-mono text-sm text-fg-3">{incident.id}</span>
+        <span className="font-mono text-sm text-fg-3">{incident.ref}</span>
         <SeverityTag severity={incident.severity} hint />
         <IncidentStatusTag status={incident.status} />
-        <div className="flex gap-2 sm:ml-auto">
+        <div className="flex flex-wrap gap-2 sm:ml-auto">
           {run?.status === "completed" && (
             <Menu
               label="Export report"
@@ -63,11 +64,15 @@ function Detail({ incident }: { incident: IncidentDetail }) {
                 {
                   label: "Download Markdown file",
                   icon: Download,
-                  onSelect: () => downloadText(`${incident.id}-report.md`, markdown()),
+                  onSelect: () => downloadText(`${incident.ref}-report.md`, markdown()),
                 },
               ]}
             />
           )}
+          <InvestigateAgain
+            incident={incident}
+            onStarted={() => setParams({ tab: "investigation" }, { replace: true })}
+          />
           {incident.status !== "resolved" && (
             <Button variant="primary" icon={CheckCheck} onClick={() => setResolving(true)}>
               Resolve

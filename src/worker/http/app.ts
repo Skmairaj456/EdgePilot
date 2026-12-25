@@ -1,12 +1,13 @@
 import { type Context, Hono } from "hono";
 import type { ErrorResponse, HealthResponse } from "../../shared/api.ts";
 import type { VerifyIdentity } from "../auth/access.ts";
+import type { Platform } from "../platform.ts";
 import { accountRoutes } from "./account.ts";
 import { conversationRoutes } from "./conversations.ts";
 import { dashboardRoutes } from "./dashboard.ts";
-import { createDiagnostics } from "./diagnostics.ts";
 import { ApiError } from "./errors.ts";
 import { incidentRoutes } from "./incidents.ts";
+import { liveRoutes } from "./live.ts";
 import { type AppEnv, authenticate, limitBody, protectWrites, type SessionEnv } from "./session.ts";
 
 function errorResponse(c: Context<AppEnv>, { status, code, message, fields }: ApiError): Response {
@@ -16,7 +17,7 @@ function errorResponse(c: Context<AppEnv>, { status, code, message, fields }: Ap
   return c.json(body, status);
 }
 
-export function createApp(verify: VerifyIdentity) {
+export function createApp(verify: VerifyIdentity, platform: Platform) {
   const app = new Hono<AppEnv>();
 
   app.use(async (c, next) => {
@@ -30,13 +31,26 @@ export function createApp(verify: VerifyIdentity) {
   });
 
   app.get("/api/v1/health", (c) => c.json({ status: "ok" } satisfies HealthResponse));
-  app.route("/api/v1/diagnostics", createDiagnostics(verify));
 
   // Everything below needs a signed-in user. The middleware covers the whole path, so a route
   // added here is protected without doing anything, and an unknown one returns 401 when signed out.
   const signedIn = new Hono<SessionEnv>();
-  signedIn.use(authenticate(verify), protectWrites, limitBody);
-  for (const routes of [accountRoutes, conversationRoutes, incidentRoutes, dashboardRoutes]) {
+  signedIn.use(
+    (c, next) => {
+      c.set("platform", platform);
+      return next();
+    },
+    authenticate(verify),
+    protectWrites,
+    limitBody,
+  );
+  for (const routes of [
+    accountRoutes,
+    conversationRoutes,
+    incidentRoutes,
+    dashboardRoutes,
+    liveRoutes,
+  ]) {
     signedIn.route("/", routes);
   }
   app.route("/api/v1", signedIn);

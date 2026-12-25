@@ -5,6 +5,7 @@ import { userSchema, workspaceSchema } from "../../src/shared/api.ts";
 import { createApp } from "../../src/worker/http/app.ts";
 import {
   allRoutes,
+  fakePlatform,
   ana,
   as,
   base,
@@ -77,7 +78,7 @@ describe("requests that change data", () => {
       413,
       "payload_too_large",
     );
-    const malformed = await createApp(ana).request(
+    const malformed = await createApp(ana, fakePlatform).request(
       `${base}/api/v1/me`,
       { method: "PATCH", headers: json, body: "{" },
       unlimited,

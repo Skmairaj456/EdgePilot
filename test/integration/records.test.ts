@@ -44,34 +44,37 @@ const query = (values: Record<string, unknown>) =>
 describe("conversations", () => {
   it("saves messages in order and pages back through them", async () => {
     const { id } = await start();
-    for (let i = 1; i <= 5; i++) await say(id, `message ${i}`);
+    for (let i = 1; i <= 5; i++) await say(id, i < 5 ? `message ${i}` : "m");
+    // The assistant answers each one, because none describes an incident.
     const page = (search: string) =>
       read(ana, messagePageSchema, `/conversations/${id}/messages?${search}`);
     const latest = await page("limit=2");
-    expect(latest.items.map((m) => m.seq)).toEqual([4, 5]);
+    expect(latest.items.map((m) => m.seq)).toEqual([9, 10]);
     expect(latest.hasMore).toBe(true);
     const first = await page("limit=3&before=4");
-    expect(first.items.map((m) => m.content)).toEqual(["message 1", "message 2", "message 3"]);
+    expect(first.items.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    expect(first.items[2]!.content).toBe("message 2");
     expect(first.hasMore).toBe(false);
-    expect((await read(ana, conversationSchema, `/conversations/${id}`)).messages).toHaveLength(5);
+    expect((await read(ana, conversationSchema, `/conversations/${id}`)).messages).toHaveLength(10);
   });
 
   it("numbers simultaneous messages without a gap or a duplicate", async () => {
     const { id } = await start();
-    await Promise.all(Array.from({ length: 8 }, (_, i) => say(id, `message ${i}`)));
+    await Promise.all(Array.from({ length: 4 }, () => say(id, "m")));
     const { messages } = await read(ana, conversationSchema, `/conversations/${id}`);
     expect(messages.map((m) => m.seq)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
-  it("stores a resent message once, says that it was only saved, and returns the first", async () => {
+  it("stores a resent message once, and returns the first result", async () => {
     const { id } = await start();
     const key = crypto.randomUUID();
     const first = await say(id, "original", key);
     const again = await say(id, "changed", key);
     expect(again).toEqual(first);
-    expect(first.result).toBe("saved");
+    expect(first.result).toBe("details_needed");
     const { messages, updatedAt } = await read(ana, conversationSchema, `/conversations/${id}`);
-    expect(messages.map((m) => m.content)).toEqual(["original"]);
+    expect(messages.map((m) => m.role)).toEqual(["user", "assistant"]);
+    expect(messages[0]!.content).toBe("original");
     expect(updatedAt).toBe(first.message.createdAt);
   });
 
@@ -112,7 +115,7 @@ describe("deleting a conversation", () => {
     await seed(user, now);
     const { id } = await start();
     const other = await start("Other");
-    const { message } = await say(id, "Checkout is down");
+    const { message } = await say(id, "Checkout");
     const { message: kept } = await say(other.id, "Something else");
     const incident = "INC-1048";
     await sql("UPDATE incidents SET conversation_id = ? WHERE id = ?", id, incident);
@@ -313,6 +316,9 @@ describe("access to another user's records", () => {
     "GET /incidents/:id": undefined,
     "PATCH /incidents/:id": { status: "resolved", resolutionNote: "x" },
     "GET /investigations/:id": undefined,
+    "POST /incidents/:id/investigations": {},
+    "POST /investigations/:id/cancel": {},
+    "POST /investigations/:id/clarification": { answer: "x" },
     "PATCH /workspaces/:id": { name: "Taken" },
   };
   const lists = ["/overview", "/incidents", "/investigations", "/conversations"];

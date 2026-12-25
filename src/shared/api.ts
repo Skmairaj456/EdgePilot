@@ -7,6 +7,11 @@ export const errorCodes = [
   "not_found",
   "name_taken",
   "workspace_limit_reached",
+  "investigation_active",
+  "investigation_finished",
+  "not_waiting_for_input",
+  "daily_limit_reached",
+  "upgrade_required",
   "payload_too_large",
   "unsupported_media_type",
   "rate_limited",
@@ -72,4 +77,5 @@ export const workspaceSchema = z.object({
   active: z.number(),
 });
 export type Workspace = z.infer<typeof workspaceSchema>;
+export const workspaceListSchema = z.object({ items: z.array(workspaceSchema) });
 export const createWorkspaceSchema = z.strictObject({ name: z.string().trim().min(1).max(60) });

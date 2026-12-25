@@ -173,5 +173,6 @@ export async function getRun(db: D1Database, userId: string, id: string): Promis
         ({ ...step, output: JSON.parse(outputs.get(step.key) ?? "null") as unknown }) as Step,
     ),
     incident: toIncident(incident),
+    execution: null,
   };
 }

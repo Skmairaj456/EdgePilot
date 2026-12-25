@@ -107,13 +107,19 @@ export default function IncidentsPage() {
             </>
           ) : (
             <div className="rounded-lg border border-line bg-panel">
-              <EmptyState
-                icon={SearchX}
-                title="No incidents match"
-                action={<Button onClick={filters.clear}>Clear filters</Button>}
-              >
-                Try a different search, or remove a filter.
-              </EmptyState>
+              {!filters.key ? (
+                <EmptyState icon={SearchX} title="No incidents yet">
+                  Report one, and EdgePilot will investigate it.
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  icon={SearchX}
+                  title="No incidents match"
+                  action={<Button onClick={filters.clear}>Clear filters</Button>}
+                >
+                  Try a different search, or remove a filter.
+                </EmptyState>
+              )}
             </div>
           );
         }}

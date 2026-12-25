@@ -14,6 +14,7 @@ import { isFinished, runDuration, runSummary } from "../lib/runs.ts";
 import { useFilters } from "../lib/useFilters.ts";
 
 const DAY = 86_400_000;
+const MAX_SHOWN = 100;
 const outcomes: InvestigationStatus[] = ["completed", "failed", "cancelled"];
 const periods = [
   { value: "any", label: "Any time", days: 0 },
@@ -55,7 +56,7 @@ function HistoryRow({ run }: { run: InvestigationWithIncident }) {
           {runSummary(run) ?? "Stopped before any stage finished."}
         </p>
         <p className="mt-1.5 text-xs text-fg-3">
-          {incident.id}, run {run.runNumber}, {runDuration(run)}
+          {incident.ref}, run {run.runNumber}, {runDuration(run)}
         </p>
       </div>
       <dl className="contents text-sm">
@@ -86,12 +87,14 @@ export default function HistoryPage() {
   const resource = useResource(
     `history:${workspaceId}:${filters.key}`,
     async (api) => {
+      const chosen = filters.list("outcome", outcomes);
       const runs = await api.listInvestigations({
         workspaceId,
         q: filters.q,
-        status: filters.list("outcome", outcomes),
+        status: chosen.length ? chosen : outcomes,
         severity: filters.list("severity", severities),
         since: period.days ? Date.now() - period.days * DAY : 0,
+        pageSize: MAX_SHOWN,
       });
       return runs.filter(isFinished);
     },
@@ -126,7 +129,9 @@ export default function HistoryPage() {
           runs.length ? (
             <>
               <p role="status" className="text-sm text-fg-3">
-                {plural(runs.length, "finished investigation")}
+                {runs.length === MAX_SHOWN
+                  ? `The ${MAX_SHOWN} most recent. Search or filter to find older ones.`
+                  : plural(runs.length, "finished investigation")}
               </p>
               {groupByDay(runs, timezone).map((group) => (
                 <section key={group.label}>
@@ -141,13 +146,19 @@ export default function HistoryPage() {
             </>
           ) : (
             <div className="rounded-lg border border-line bg-panel">
-              <EmptyState
-                icon={SearchX}
-                title="No investigations match"
-                action={<Button onClick={filters.clear}>Clear filters</Button>}
-              >
-                Try a different search, or remove a filter.
-              </EmptyState>
+              {!filters.key ? (
+                <EmptyState icon={SearchX} title="No finished investigations yet">
+                  They appear here once they complete, fail, or are cancelled.
+                </EmptyState>
+              ) : (
+                <EmptyState
+                  icon={SearchX}
+                  title="No investigations match"
+                  action={<Button onClick={filters.clear}>Clear filters</Button>}
+                >
+                  Try a different search, or remove a filter.
+                </EmptyState>
+              )}
             </div>
           )
         }

@@ -63,6 +63,7 @@ export const categoryLabel: Record<Category, string> = {
   dependency: "Dependency",
   other: "Other",
 };
+export const NOT_CLASSIFIED = "Not classified";
 export const levelLabel: Record<Level, string> = { low: "Low", medium: "Medium", high: "High" };
 export const phaseLabel = {
   immediate: "Immediate",

@@ -1,24 +1,28 @@
 /* eslint-disable @typescript-eslint/require-await -- async keeps the same failure behaviour as the real client */
 import { articles } from "../demo/articles.ts";
-import { buildRecords, buildTimeline, type DemoRecord } from "../demo/build.ts";
+import { buildRecords, type DemoRecord } from "../demo/build.ts";
 import {
   buildConversations,
   buildNotifications,
-  samplePrompts,
   serviceHealth,
   workspaces,
 } from "../demo/conversations.ts";
+import { samplePrompts } from "../lib/sample-prompts.ts";
+import { buildTimeline } from "../lib/timeline.ts";
 import { buildOverview, matches, queryIncidents } from "../lib/analytics.ts";
 import { ApiError, type EdgePilotApi } from "./client.ts";
 import type { Message } from "./types.ts";
 
-// An in-memory stand-in for the routes that do not exist yet. It never contacts a server, and
-// changes last until the page is reloaded.
+// Sample data in memory, for `npm run dev:demo`. It never contacts a server, and changes last until
+// the page is reloaded.
 
 const notConnected =
-  "**The assistant is not connected yet, so this message was not sent to an AI model.** It stays in this browser tab until you reload.\n\nTo see what an investigation looks like, choose a sample prompt in a new conversation, or open one of the sample conversations.";
+  "**This is demo mode, so this message was not sent to an AI model.** It stays in this browser tab until you reload.\n\nTo see what an investigation looks like, choose a sample prompt in a new conversation, or open one of the sample conversations.";
 const sampleReply =
   "**Sample result.** This is a prepared example for a similar incident. No AI model was called, and nothing was investigated.";
+
+const unavailable = () =>
+  Promise.reject(new ApiError("not_found", "That is not available in the demo."));
 
 export function createDemoApi(now = Date.now(), replyDelay = 500): EdgePilotApi {
   const records = new Map(buildRecords(now).map((r) => [r.incident.id, r]));
@@ -73,6 +77,14 @@ export function createDemoApi(now = Date.now(), replyDelay = 500): EdgePilotApi 
       return () => listeners.delete(listener);
     },
     version: () => version,
+    connection: { subscribe: () => () => undefined, isLost: () => false },
+
+    getUser: async () => null,
+    saveUser: unavailable,
+    savePreferences: unavailable,
+    startInvestigation: unavailable,
+    cancelInvestigation: unavailable,
+    answerQuestion: unavailable,
 
     listWorkspaces: async () => workspaces,
     getOverview: async (workspaceId, range) =>
@@ -123,10 +135,21 @@ export function createDemoApi(now = Date.now(), replyDelay = 500): EdgePilotApi 
       changed();
     },
 
-    listInvestigations: async ({ workspaceId, q, status = [], severity = [], since = 0 }) =>
+    listInvestigations: async ({
+      workspaceId,
+      q,
+      status = [],
+      severity = [],
+      since = 0,
+      pageSize,
+    }) =>
       runs(workspaceId)
         .filter((r) => !status.length || status.includes(r.status))
-        .filter((r) => !severity.length || severity.includes(r.incident.severity))
+        .filter(
+          (r) =>
+            !severity.length ||
+            (r.incident.severity !== null && severity.includes(r.incident.severity)),
+        )
         .filter((r) => r.createdAt >= since)
         .filter((r) =>
           matches(
@@ -137,7 +160,8 @@ export function createDemoApi(now = Date.now(), replyDelay = 500): EdgePilotApi 
             ...r.incident.affectedServices,
             ...r.steps.map((step) => step.summary ?? ""),
           ),
-        ),
+        )
+        .slice(0, pageSize),
     getInvestigation: async (id) =>
       found(
         runs().find((r) => r.id === id),
@@ -149,7 +173,7 @@ export function createDemoApi(now = Date.now(), replyDelay = 500): EdgePilotApi 
         .map(({ id, title, updatedAt, sample }) => ({ id, title, updatedAt, sample }))
         .sort((a, b) => b.updatedAt - a.updatedAt),
     getConversation: async (id) => conversation(id),
-    createConversation: async (title) => {
+    createConversation: async (_workspaceId, title) => {
       const created = { id: `local-${nextId++}`, title, updatedAt: Date.now(), messages: [] };
       conversations = [created, ...conversations];
       changed();

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
 import { useApi, useResource } from "../../api/context.ts";
 import type { ConversationSummary } from "../../api/types.ts";
+import { usePreferences } from "../../app/preferences.tsx";
 import { matches } from "../../lib/analytics.ts";
 import { cx } from "../../lib/cx.ts";
 import { ago } from "../../lib/format.ts";
@@ -52,16 +53,22 @@ function DeleteDialog({
         “{conversation.title}” will be removed.
         {api.source === "demo"
           ? " Its incident stays in the list. Sample conversations return when you reload."
-          : " This cannot be undone."}
+          : " Its incident stays, but the text copied from this conversation into the evidence is deleted. This cannot be undone."}
       </p>
     </Dialog>
   );
 }
 
 export function ConversationList() {
+  const api = useApi();
+  const { workspaceId } = usePreferences().preferences;
   const [query, setQuery] = useState("");
   const [deleting, setDeleting] = useState<ConversationSummary | null>(null);
-  const resource = useResource("conversations", (api) => api.listConversations(), { keep: true });
+  const resource = useResource(
+    `conversations:${workspaceId}`,
+    (a) => a.listConversations(workspaceId),
+    { keep: true },
+  );
   return (
     <div className="flex h-full flex-col">
       <div className="space-y-2 p-3">
@@ -75,7 +82,10 @@ export function ConversationList() {
           {(all) => {
             const shown = all.filter((c) => matches(query, c.title));
             const groups = [
-              { label: "This session", items: shown.filter((c) => !c.sample) },
+              {
+                label: api.source === "demo" ? "This session" : "Recent",
+                items: shown.filter((c) => !c.sample),
+              },
               { label: "Sample conversations", items: shown.filter((c) => c.sample) },
             ].filter((group) => group.items.length);
             if (!groups.length) {

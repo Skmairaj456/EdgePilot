@@ -9,7 +9,7 @@ const forbid = (group, message) => ({
 
 const aiOnly = {
   selector: "MemberExpression[property.name='AI']",
-  message: "Only src/worker/ai may use the AI binding.",
+  message: "Only src/worker/ai and the Workflow may use the AI binding.",
 };
 const sqlOnly = {
   selector: "CallExpression[callee.property.name='prepare']",
@@ -48,6 +48,10 @@ export default defineConfig([
     rules: { "no-restricted-syntax": ["error", aiOnly, sqlOnly] },
   },
   // A later block replaces the rule above, so each folder lists what still applies to it.
-  { files: ["src/worker/ai/**/*.ts"], rules: { "no-restricted-syntax": ["error", sqlOnly] } },
+  // The Workflow hands the binding to src/worker/ai.
+  {
+    files: ["src/worker/{ai,workflow}/**/*.ts"],
+    rules: { "no-restricted-syntax": ["error", sqlOnly] },
+  },
   { files: ["src/worker/db/**/*.ts"], rules: { "no-restricted-syntax": ["error", aiOnly] } },
 ]);

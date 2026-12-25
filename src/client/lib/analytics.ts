@@ -48,7 +48,9 @@ export function buildOverview(
 
   const current = incidents.filter((i) => inPeriod(i.createdAt, 0));
   const categories = new Map<Category, number>();
-  for (const { category } of current) categories.set(category, (categories.get(category) ?? 0) + 1);
+  for (const { category } of current) {
+    if (category) categories.set(category, (categories.get(category) ?? 0) + 1);
+  }
   const steps = investigations
     .filter((r) => inPeriod(r.createdAt, 0))
     .flatMap((r) => r.steps.map((step) => step.status));
@@ -93,7 +95,9 @@ export function matches(query: string | undefined, ...fields: string[]): boolean
 const sorters: Record<NonNullable<IncidentQuery["sort"]>, (a: Incident, b: Incident) => number> = {
   newest: (a, b) => b.createdAt - a.createdAt,
   oldest: (a, b) => a.createdAt - b.createdAt,
-  severity: (a, b) => a.severity.localeCompare(b.severity) || b.createdAt - a.createdAt,
+  // Unclassified incidents come last.
+  severity: (a, b) =>
+    (a.severity ?? "z").localeCompare(b.severity ?? "z") || b.createdAt - a.createdAt,
   updated: (a, b) => b.updatedAt - a.updatedAt,
 };
 
@@ -101,10 +105,10 @@ export function queryIncidents(all: Incident[], query: IncidentQuery): Page<Inci
   const { severity = [], status = [], page = 1, pageSize = 10 } = query;
   const found = all
     .filter((i) => i.workspaceId === query.workspaceId)
-    .filter((i) => !severity.length || severity.includes(i.severity))
+    .filter((i) => !severity.length || (i.severity !== null && severity.includes(i.severity)))
     .filter((i) => !status.length || status.includes(i.status))
     .filter((i) =>
-      matches(query.q, i.id, i.title, i.description, i.category, ...i.affectedServices),
+      matches(query.q, i.id, i.title, i.description, i.category ?? "", ...i.affectedServices),
     )
     .sort(sorters[query.sort ?? "newest"]);
   return { items: found.slice((page - 1) * pageSize, page * pageSize), total: found.length };

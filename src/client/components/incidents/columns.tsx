@@ -7,7 +7,7 @@ export const incidentColumns: Column<Incident>[] = [
   {
     header: "ID",
     from: "sm",
-    cell: (i) => <span className="font-mono text-xs text-fg-3">{i.id}</span>,
+    cell: (i) => <span className="font-mono text-xs text-fg-3">{i.ref}</span>,
   },
   {
     header: "Incident",
@@ -18,7 +18,7 @@ export const incidentColumns: Column<Incident>[] = [
         <span className="block truncate text-xs text-fg-3 md:hidden">
           {statusLabel[i.status]}
           <span className="sm:hidden">
-            , {i.id}, {ago(i.createdAt).toLowerCase()}
+            , {i.ref}, {ago(i.createdAt).toLowerCase()}
           </span>
         </span>
       </>
@@ -31,7 +31,11 @@ export const incidentColumns: Column<Incident>[] = [
     from: "lg",
     cell: (i) => (
       <span className="flex items-center gap-1.5">
-        <Service name={i.affectedServices[0] ?? "Unknown"} />
+        {i.affectedServices[0] ? (
+          <Service name={i.affectedServices[0]} />
+        ) : (
+          <span className="text-fg-3">Unknown</span>
+        )}
         {i.affectedServices.length > 1 && (
           <span className="text-xs text-fg-3">+{i.affectedServices.length - 1}</span>
         )}
@@ -48,5 +52,5 @@ export const incidentColumns: Column<Incident>[] = [
 export const incidentLink = {
   rowKey: (i: Incident) => i.id,
   href: (i: Incident) => `/incidents/${i.id}`,
-  linkText: (i: Incident) => `${i.id}: ${i.title}`,
+  linkText: (i: Incident) => `${i.ref}: ${i.title}`,
 };

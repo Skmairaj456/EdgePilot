@@ -1,12 +1,5 @@
 import { type StepKey, stepKeys } from "../../shared/stages.ts";
-import type {
-  EvidenceItem,
-  Incident,
-  Investigation,
-  Step,
-  StepOutputs,
-  TimelineEvent,
-} from "../api/types.ts";
+import type { EvidenceItem, Incident, Investigation, Step, StepOutputs } from "../api/types.ts";
 import { type Seed, seeds } from "./incidents.ts";
 
 const MINUTE = 60_000;
@@ -191,6 +184,7 @@ function buildRecord(seed: Seed, now: number): DemoRecord {
   return {
     incident: {
       id: `INC-${seed.n}`,
+      ref: `INC-${seed.n}`,
       workspaceId: seed.workspace,
       title: seed.title,
       description: seed.report,
@@ -216,48 +210,3 @@ function buildRecord(seed: Seed, now: number): DemoRecord {
 }
 
 export const buildRecords = (now: number) => seeds.map((seed) => buildRecord(seed, now));
-
-export function buildTimeline({ incident, investigations }: DemoRecord): TimelineEvent[] {
-  const events: TimelineEvent[] = [{ at: incident.createdAt, title: "Incident reported" }];
-  for (const run of investigations) {
-    events.push({ at: run.createdAt, title: `Investigation run ${run.runNumber} started` });
-    for (const step of run.steps) {
-      if (step.key === "root_cause" && step.status === "completed") {
-        events.push({
-          at: step.finishedAt!,
-          title: "Likely cause found",
-          detail: step.summary ?? undefined,
-        });
-      }
-    }
-    if (run.status === "waiting_for_input") {
-      events.push({
-        at: run.createdAt + MINUTE,
-        title: "Waiting for an answer",
-        detail: run.pendingQuestion ?? undefined,
-      });
-    }
-    if (run.finishedAt) {
-      const failed = run.status === "failed";
-      events.push({
-        at: run.finishedAt,
-        title: failed
-          ? "Investigation failed"
-          : run.status === "cancelled"
-            ? "Investigation cancelled"
-            : "Report ready",
-        detail: run.error?.message,
-        tone: failed ? "bad" : undefined,
-      });
-    }
-  }
-  if (incident.resolvedAt) {
-    events.push({
-      at: incident.resolvedAt,
-      title: "Incident resolved",
-      detail: incident.resolutionNote ?? undefined,
-      tone: "ok",
-    });
-  }
-  return events.sort((a, b) => b.at - a.at);
-}

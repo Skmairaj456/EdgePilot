@@ -1,6 +1,6 @@
 # Phase 2B: Implementation plan
 
-**Status:** approved on 2026-12-16. Slices 1 and 2 are built and await review. Slice 3 has not started.
+**Status:** approved on 2026-12-16. Slices 1 to 6 are built, and live events from slice 7 as well. Follow-up answers are not built, because their prompt has not been approved. This is a planning record: [ARCHITECTURE.md](ARCHITECTURE.md) describes the code as it is.
 **Related:** [PHASE2B_ARCHITECTURE.md](PHASE2B_ARCHITECTURE.md), [PHASE2B_API_MAPPING.md](PHASE2B_API_MAPPING.md)
 
 ## 1. Scope

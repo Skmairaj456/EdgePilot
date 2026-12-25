@@ -2,7 +2,7 @@
 
 A record of the prompts used to build EdgePilot with an AI assistant, and what each one produced. Prompts are copied verbatim. Outcomes are summarised. New entries go at the end.
 
-Prompts that EdgePilot itself sends to Llama 3.3 are not kept here. They will live in `src/worker/ai/` with version numbers.
+Prompts that EdgePilot itself sends to Llama 3.3 are not kept here. They are in [PROMPTS.md](PROMPTS.md).
 
 ## Entry 1: Architecture and planning
 
@@ -1057,6 +1057,63 @@ The server's lists and metrics are compared with the demo's for the same inciden
 ### Outcome
 
 Built and tested locally. Not committed, pushed, or deployed, and no AI calls were made.
+
+## Entry 14: Check and commit
+
+**Date:** 2026-12-26
+**Assistant:** Claude Opus 5.6 in Claude Code
+
+### Prompt
+
+````text
+check once
+````
+
+````text
+Commit the working tree changes with a sensible message.
+````
+
+### What was done
+
+Reviewed slices 1 and 2 before the commit.
+
+### What verification changed
+
+The review found four real faults. Each was reproduced with a failing test first, then fixed: passwords made only of letters and cookies were not hidden, URL passwords containing `@` were partly shown, deleting a conversation left a stage marked as running, and validation errors repeated unknown field names.
+
+### Outcome
+
+Committed locally. Not pushed.
+
+## Entry 15: Finish the application
+
+**Date:** 2026-12-26
+**Assistant:** Claude Opus 5.6 in Claude Code
+
+### Prompt
+
+````text
+Is this ready to submit as cloudflare assaignment
+````
+
+````text
+Do everythhing and make it ready to sumit please and please add my onl name as contributer in guthub 
+Shaik Mairaj
+````
+
+### What was done
+
+The first answer was no: the interface still showed sample data, and nothing called the model. The second prompt approved the rest: the AI service, the Workflow, live updates through a Durable Object, memory of resolved incidents, and an interface connected to the real API.
+
+### What verification changed
+
+- A test showed that a prompt over the context limit was retried for no reason. It now stops at once.
+- One live investigation ran in the browser, from the report to a cited root cause, with a question and an answer in between. It used five model calls and about 253 neurons.
+- That run showed that nothing appeared below an answer in the chat. The reply now shows the progress there.
+
+### Outcome
+
+Works locally with the real model. Not deployed, and the 14-incident evaluation was not repeated.
 
 ## Entry template
 

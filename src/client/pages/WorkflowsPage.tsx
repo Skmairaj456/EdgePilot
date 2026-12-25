@@ -14,6 +14,7 @@ import { countSteps, currentStage, runDuration, runStatuses } from "../lib/runs.
 import { useFilters } from "../lib/useFilters.ts";
 
 type Run = InvestigationWithIncident;
+const MAX_SHOWN = 100;
 const columns: Column<Run>[] = [
   {
     header: "Incident",
@@ -22,7 +23,7 @@ const columns: Column<Run>[] = [
       <>
         <span className="block truncate font-medium">{run.incident.title}</span>
         <span className="block truncate text-xs text-fg-3">
-          {run.incident.id}, run {run.runNumber}
+          {run.incident.ref}, run {run.runNumber}
         </span>
       </>
     ),
@@ -77,6 +78,7 @@ export default function WorkflowsPage() {
         workspaceId,
         q: filters.q,
         status: filters.list("status", runStatuses),
+        pageSize: MAX_SHOWN,
       }),
     { keep: true },
   );
@@ -103,9 +105,13 @@ export default function WorkflowsPage() {
                   rowKey={(run) => run.id}
                   href={(run) => `/workflows/${run.id}`}
                   linkText={(run) =>
-                    `Run ${run.runNumber} of ${run.incident.id}: ${run.incident.title}`
+                    `Run ${run.runNumber} of ${run.incident.ref}: ${run.incident.title}`
                   }
                 />
+              ) : !filters.key ? (
+                <EmptyState icon={SearchX} title="No runs yet">
+                  Every investigation runs as a workflow and appears here.
+                </EmptyState>
               ) : (
                 <EmptyState
                   icon={SearchX}
@@ -117,7 +123,9 @@ export default function WorkflowsPage() {
               )}
             </div>
             <p role="status" className="text-sm text-fg-3">
-              {plural(runs.length, "run")}
+              {runs.length === MAX_SHOWN
+                ? `The ${MAX_SHOWN} most recent. Search or filter to find older ones.`
+                : plural(runs.length, "run")}
             </p>
           </>
         )}

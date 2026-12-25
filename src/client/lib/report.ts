@@ -1,6 +1,6 @@
 import type { IncidentDetail, Investigation, Step } from "../api/types.ts";
 import type { StepKey } from "../../shared/stages.ts";
-import { categoryLabel, levelLabel, phaseLabel, severityLabel } from "./format.ts";
+import { categoryLabel, levelLabel, NOT_CLASSIFIED, phaseLabel, severityLabel } from "./format.ts";
 
 export function stepOutput<K extends StepKey>(run: Investigation, key: K): Step<K>["output"] {
   const step = run.steps.find((s): s is Extract<Step, { key: K }> => s.key === key);
@@ -16,11 +16,11 @@ export function reportMarkdown(incident: IncidentDetail, run: Investigation, isD
   const cause = stepOutput(run, "root_cause");
   const plan = stepOutput(run, "resolution");
   const report = stepOutput(run, "report");
-  const lines = [`# ${incident.id}: ${incident.title}`, ""];
+  const lines = [`# ${incident.ref}: ${incident.title}`, ""];
   if (isDemo) lines.push("> Demo data. No real incident or AI model produced this report.", "");
   lines.push(
-    `**Severity:** ${severityLabel[incident.severity]}  `,
-    `**Category:** ${categoryLabel[incident.category]}  `,
+    `**Severity:** ${incident.severity ? severityLabel[incident.severity] : NOT_CLASSIFIED}  `,
+    `**Category:** ${incident.category ? categoryLabel[incident.category] : NOT_CLASSIFIED}  `,
     `**Affected services:** ${incident.affectedServices.join(", ")}`,
     "",
   );

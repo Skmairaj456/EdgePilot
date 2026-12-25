@@ -136,9 +136,20 @@ const stepSchema = z.discriminatedUnion("key", [
 ]);
 export type Step = z.infer<typeof stepSchema>;
 
+/** The validated result of each stage. */
+export type StepOutputs = {
+  classification: z.infer<typeof classificationSchema>;
+  context: z.infer<typeof contextSchema>;
+  root_cause: z.infer<typeof rootCauseSchema>;
+  resolution: z.infer<typeof resolutionSchema>;
+  report: z.infer<typeof reportSchema>;
+};
+
 export const runSchema = runSummarySchema.extend({
   steps: z.array(stepSchema).length(stepKeys.length),
   incident: incidentSchema,
+  /** What Cloudflare reports. Set only when an active run has not changed for a minute. */
+  execution: z.object({ status: z.string(), checkedAt: time }).nullable(),
 });
 export type Run = z.infer<typeof runSchema>;
 
@@ -211,12 +222,26 @@ export const sendMessageSchema = z.strictObject({
   clientMessageId: z.uuid(),
   content: z.string().trim().min(1).max(20_000),
 });
+/** What a message did. Fixed rules decide this, from the state of the conversation. */
+export const sendResultSchema = z.enum([
+  /** The first report. A run has started. */
+  "investigation_started",
+  /** It answered the question that a run was waiting for. */
+  "answer_accepted",
+  /** It was added to the evidence, for the next run. */
+  "evidence_added",
+  /** Too short to investigate. The assistant asked for more. */
+  "details_needed",
+]);
+export type SendResult = z.infer<typeof sendResultSchema>;
 export const sentMessageSchema = z.object({
   message: messageSchema,
-  /** "saved" means that nothing else happened, and that no answer is coming. */
-  result: z.enum(["saved"]),
+  result: sendResultSchema,
+  investigationId: z.string().nullable(),
 });
 export type SentMessage = z.infer<typeof sentMessageSchema>;
+
+export const answerSchema = z.strictObject({ answer: z.string().trim().min(1).max(5_000) });
 
 // Dashboard
 
@@ -263,3 +288,15 @@ export type Notification = z.infer<typeof notificationSchema>;
 export const notificationListSchema = z.object({ items: z.array(notificationSchema) });
 /** The time of the newest item on screen, so that anything newer stays unread. */
 export const readNotificationsSchema = z.strictObject({ before: z.number().int().min(0) });
+
+// Live updates
+
+/** Sent over the WebSocket. It says what changed, and the client then reloads it from the API. */
+export const liveEventSchema = z.object({
+  type: z.literal("changed"),
+  runId: z.string(),
+  incidentId: z.string(),
+});
+export type LiveEvent = z.infer<typeof liveEventSchema>;
+/** The WebSocket close code when the sign-in has ended. */
+export const SESSION_EXPIRED = 4401;

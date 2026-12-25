@@ -68,7 +68,7 @@ export default function KnowledgePage() {
         </div>
       </div>
       <p className="text-sm text-fg-3">
-        Demo content. These articles and commands describe a made-up company.
+        Sample content. These articles and commands describe a made-up company.
       </p>
       <Load resource={resource}>
         {(articles) => {

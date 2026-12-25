@@ -2,6 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { useParams } from "react-router";
 import { useResource } from "../api/context.ts";
 import { usePreferences } from "../app/preferences.tsx";
+import { CancelRun, PendingQuestion } from "../components/investigation/RunControls.tsx";
 import { StageTimeline } from "../components/investigation/StageTimeline.tsx";
 import { Page } from "../components/layout/Page.tsx";
 import { ButtonLink } from "../components/ui/Button.tsx";
@@ -40,15 +41,18 @@ export default function WorkflowPage() {
             <>
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 <RunStatusTag status={run.status} />
-                <span className="font-mono text-sm text-fg-3">{run.id}</span>
+                <span className="font-mono text-sm text-fg-3">
+                  {incident.ref}, run {run.runNumber}
+                </span>
                 <SeverityTag severity={incident.severity} hint />
                 <ButtonLink
                   to={`/incidents/${incident.id}`}
                   icon={ArrowUpRight}
                   className="sm:ml-auto"
                 >
-                  Open {incident.id}
+                  Open {incident.ref}
                 </ButtonLink>
+                <CancelRun run={run} />
               </div>
               <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line max-sm:[&>:last-child]:col-span-2 sm:grid-cols-5">
                 {facts.map(([label, value]) => (
@@ -58,14 +62,13 @@ export default function WorkflowPage() {
                   </div>
                 ))}
               </dl>
-              {run.pendingQuestion && (
-                <div className="rounded-lg border border-sev3/40 bg-sev3/5 p-4">
-                  <p className="font-medium">Waiting for an answer</p>
-                  <p className="mt-1 text-fg-2">{run.pendingQuestion}</p>
-                  <p className="mt-2 text-sm text-fg-3">
-                    Answering is not available in the demo, because no workflow is running.
-                  </p>
-                </div>
+              <PendingQuestion run={run} />
+              {run.execution && (
+                <p className="text-sm text-fg-3">
+                  {run.execution.status === "unknown"
+                    ? "Could not confirm with Cloudflare whether this run is still active."
+                    : `Cloudflare Workflows reports this run as ${run.execution.status}.`}
+                </p>
               )}
               {run.error && (
                 <div className="rounded-lg border border-sev1/40 bg-sev1/5 p-4">

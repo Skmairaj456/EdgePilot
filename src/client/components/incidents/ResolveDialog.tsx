@@ -18,7 +18,7 @@ export function ResolveDialog({ incident, onClose }: { incident: Incident; onClo
     try {
       await api.updateIncident(incident.id, { status: "resolved", resolutionNote: note.trim() });
       toast(
-        `${incident.id} resolved${api.source === "demo" ? ". Demo changes last until you reload." : ""}`,
+        `${incident.ref} resolved${api.source === "demo" ? ". Demo changes last until you reload." : ""}`,
       );
       onClose();
     } catch {
@@ -28,7 +28,7 @@ export function ResolveDialog({ incident, onClose }: { incident: Incident; onClo
 
   return (
     <Dialog
-      title={`Resolve ${incident.id}`}
+      title={`Resolve ${incident.ref}`}
       onClose={onClose}
       footer={
         <>

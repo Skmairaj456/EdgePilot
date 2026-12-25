@@ -34,7 +34,21 @@ type LoadProps<T> = {
 export function Load<T>({ resource, back, skeleton, children }: LoadProps<T>) {
   const { data, error, retry } = resource;
   if (error) {
-    const missing = error instanceof ApiError && error.code === "not_found";
+    const code = error instanceof ApiError ? error.code : null;
+    const missing = code === "not_found";
+    if (code === "unauthenticated") {
+      return (
+        <div role="alert">
+          <EmptyState
+            icon={CircleAlert}
+            title="You are signed out"
+            action={<Button onClick={() => location.reload()}>Sign in again</Button>}
+          >
+            Your session has ended. Everything you sent is saved.
+          </EmptyState>
+        </div>
+      );
+    }
     return (
       <div role="alert">
         <EmptyState

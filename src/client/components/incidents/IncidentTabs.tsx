@@ -12,6 +12,7 @@ import {
   Hypotheses,
   ResolutionPlan,
 } from "../investigation/StageContent.tsx";
+import { PendingQuestion } from "../investigation/RunControls.tsx";
 import { StageTimeline } from "../investigation/StageTimeline.tsx";
 import { ChoiceMenu } from "../ui/FilterBar.tsx";
 import { RunStatusTag, StageTrack } from "../ui/Indicators.tsx";
@@ -30,7 +31,9 @@ export function OverviewTab({ incident, run }: Props) {
   return (
     <div className="space-y-5">
       <Panel title="Description">
-        <p className="max-w-prose text-fg-2">{incident.description}</p>
+        <p className="max-w-prose whitespace-pre-line text-fg-2 [overflow-wrap:anywhere]">
+          {incident.description}
+        </p>
         {report && (
           <p className="mt-3 max-w-prose text-fg-2">
             <span className="font-medium text-fg">Impact:</span> {report.impact}
@@ -62,7 +65,8 @@ export function OverviewTab({ incident, run }: Props) {
 
 export function InvestigationTab({ incident }: { incident: IncidentDetail }) {
   const runs = incident.investigations;
-  const [chosen, setChosen] = useState(runs[0]?.id ?? "");
+  const [chosen, setChosen] = useState("");
+  // Until someone chooses, this follows the newest run.
   const run = runs.find((r) => r.id === chosen) ?? runs[0];
   if (!run) return <EmptyState icon={Microscope} title="Nothing has been investigated yet" />;
   return (
@@ -90,6 +94,11 @@ export function InvestigationTab({ incident }: { incident: IncidentDetail }) {
           </Link>
         </span>
       </div>
+      {run.pendingQuestion && (
+        <div className="mb-5">
+          <PendingQuestion run={run} />
+        </div>
+      )}
       <StageTimeline key={run.id} run={run} evidence={incident.evidence} />
     </Panel>
   );

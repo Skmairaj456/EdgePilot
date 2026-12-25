@@ -21,7 +21,7 @@ export function WorkspaceSettings() {
   return (
     <SettingsSection
       title="Workspace"
-      description="Each workspace has its own incidents, investigations, and metrics. Conversations and articles are shared."
+      description="Each workspace has its own incidents, investigations, and metrics. Articles are shared."
     >
       <Load resource={resource}>
         {(workspaces) => (
@@ -45,7 +45,7 @@ export function WorkspaceSettings() {
                 <span>
                   <span className="block font-medium">{w.name}</span>
                   <span className="block text-sm text-fg-3">
-                    {w.detail}. {plural(w.incidents, "incident")}, {w.active} active.
+                    {plural(w.incidents, "incident")}, {w.active} active.
                   </span>
                 </span>
               </label>

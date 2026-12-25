@@ -1,11 +1,11 @@
 # Deploying EdgePilot
 
-**Status:** prepared, not deployed. The remaining blockers are listed under Phase 1 in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). The production build and `cf deploy --dry-run` pass. Every step below that changes the Cloudflare account needs approval first.
+**Status:** prepared, not deployed. The application works locally, and the production build passes. Every step below that changes the Cloudflare account needs approval first.
 
-The first deployment is a skeleton: the status page, the health route, and temporary diagnostic routes. It exists to answer two questions that cannot be answered locally:
+The first deployment answers two questions that cannot be answered locally:
 
 1. Does a WebSocket connect through Cloudflare Access?
-2. How much CPU time does a stage use?
+2. How much CPU time does a stage use? The free plan allows 10 ms for each Workflow step.
 
 ## What is deployed
 
@@ -13,7 +13,9 @@ The first deployment is a skeleton: the status page, the health route, and tempo
 | --- | --- | --- |
 | Worker with static assets | `edgepilot` | On `workers.dev`. Preview URLs are off, because Access on a hostname does not cover them. |
 | D1 database | `edgepilot` | Schema from `migrations/` |
-| Workers AI binding | `AI` | No deployed route calls it yet |
+| Workers AI binding | `AI` | Used by the Workflow only |
+| Workflow | `edgepilot-investigation` | One instance for each investigation |
+| Durable Object | `LiveRoom` | One for each user |
 | Access application | `edgepilot` | Protects the `workers.dev` hostname |
 
 ## Before starting
@@ -50,7 +52,7 @@ The first deployment is a skeleton: the status page, the health route, and tempo
    npm run deploy
    ```
 
-   At this point only the status page and `/api/v1/health` are public. The Access settings are still empty, so the diagnostic routes return 401.
+   The Access settings are still empty, so the page loads but every API route except `/api/v1/health` returns 401.
 
 5. **Create the Access application** in Zero Trust, under Access controls, Applications:
    - Type: self-hosted, for the exact `workers.dev` hostname. Do **not** use the Access tab on the Worker, because that kind of policy rejects WebSockets.
@@ -64,42 +66,19 @@ The first deployment is a skeleton: the status page, the health route, and tempo
 | Check | Expected |
 | --- | --- |
 | Open the site signed out | Redirect to the Access sign-in page |
-| Open the site signed in | Status page shows that the API is online |
-| Open a WebSocket to `/api/v1/diagnostics/live` from the signed-in page | A `ready` message, then each message echoed |
-| The same request signed out | No connection |
-| `/api/v1/diagnostics/cpu/baseline` signed in | 200 |
+| Open the site signed in | The overview, with your email in the account menu |
+| Send a report in AI Assistant | The stages finish one after another without a reload |
+| Look at `/api/v1/live` in the browser's network tools | Status 101, then a message for each change |
+| Request `/api/v1/me` signed out | No data |
 
-To test the WebSocket, run this in the browser console on the signed-in site:
-
-```js
-const socket = new WebSocket(`wss://${location.host}/api/v1/diagnostics/live`);
-socket.onmessage = (event) => console.log(event.data);
-socket.onclose = (event) => console.log("closed", event.code, event.reason);
-socket.onopen = () => socket.send("ping");
-```
-
-**Decision gate:** if the WebSocket cannot connect through Access, stop and choose another sign-in method.
+**If the WebSocket cannot connect through Access,** the application still works. It asks for changes every 3 seconds instead.
 
 ## Measuring CPU time
 
-Timers do not advance during computation on Workers, so the code cannot time itself. Cloudflare records CPU time for each invocation instead.
-
-1. On the signed-in site, request each workload 20 times with `repeat=1`, then 20 times with `repeat=20`:
-   - `/api/v1/diagnostics/cpu/baseline`: routing and token verification only
-   - `/api/v1/diagnostics/cpu/prompt`: builds the largest planned prompt
-   - `/api/v1/diagnostics/cpu/validate`: parses and validates a report
-2. In Workers Logs, filter on `cpu_probe` and read `$workers.cpuTimeMs` for each request. Values are rounded down to whole milliseconds, which is why `repeat=20` is needed.
-3. Work out the cost of one run: (median at `repeat=20` minus median at `repeat=1`) divided by 19.
-4. Compare the largest `repeat=1` value, which includes first-request cost, with the free plan limit of 10 ms.
-
-**Decision rule:** if any `repeat=1` request uses more than 7 ms, use the Workers Paid plan or reduce the work before building on it.
-
-This measures the work of a stage inside a normal request. Cloudflare's Workflow analytics report wall time but not CPU time, so real Workflow steps must be measured from their logs in Phase 5.
+In Workers Logs, read `$workers.cpuTimeMs` for the Workflow's steps after a few investigations. Timers do not advance during computation on Workers, so the code cannot time itself. If a step comes near 10 ms, use the Workers Paid plan.
 
 ## Undoing a deployment
 
 - **Code:** check out the last good commit and run `npm run deploy`.
 - **Database:** migrations only add to the schema, so older code keeps working. D1 Time Travel can restore an earlier point.
 - **Everything:** deleting the Worker, the database, and the Access application removes EdgePilot from the account.
-
-The diagnostic routes are removed when Phase 1 closes.

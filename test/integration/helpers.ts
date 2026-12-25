@@ -10,6 +10,7 @@ import {
 import { buildRecords } from "../../src/client/demo/build.ts";
 import type { VerifyIdentity } from "../../src/worker/auth/access.ts";
 import { createApp } from "../../src/worker/http/app.ts";
+import type { EngineStatus, Platform } from "../../src/worker/platform.ts";
 
 export const base = "https://edgepilot.test";
 export const json = { "Content-Type": "application/json", Origin: base };
@@ -27,6 +28,21 @@ export const unlimited = {
   WRITE_LIMITER: { limit: () => Promise.resolve({ success: true }) },
 };
 
+/** Stands in for the Workflow and the Durable Object. It records what it was asked to do. */
+export const engine = { calls: [] as string[], status: "running" as EngineStatus, fail: false };
+const note = (action: string) => (id: string) => {
+  engine.calls.push(`${action} ${id}`);
+  return engine.fail ? Promise.reject(new Error("unavailable")) : Promise.resolve();
+};
+export const fakePlatform: Platform = {
+  startRun: note("start"),
+  wakeRun: note("wake"),
+  stopRun: note("stop"),
+  runStatus: () => Promise.resolve(engine.status),
+  publish: () => Promise.resolve(),
+  connect: () => Promise.resolve(new Response("connected")),
+};
+
 export const call = (
   verify: VerifyIdentity,
   method: string,
@@ -35,7 +51,7 @@ export const call = (
   headers: Record<string, string> = json,
   bindings: typeof env = unlimited,
 ) =>
-  createApp(verify).request(
+  createApp(verify, fakePlatform).request(
     `${base}/api/v1${path}`,
     { method, headers, ...(body !== undefined && { body: JSON.stringify(body) }) },
     bindings,
@@ -66,7 +82,7 @@ export async function expectError(response: Response, status: number, code: Erro
 }
 
 /** Every route in the router, so that tests cannot leave out a new one. */
-export const allRoutes = createApp(signedOut)
+export const allRoutes = createApp(signedOut, fakePlatform)
   .routes.filter(({ method }) => method !== "ALL")
   .map(({ method, path }) => `${method} ${path.replace("/api/v1", "")}`);
 

@@ -1,12 +1,17 @@
 import { useEffect, useState } from "react";
-import { useResource } from "../../api/context.ts";
+import { useApi, useResource } from "../../api/context.ts";
 import { fetchHealth } from "../../api/health.ts";
 import type { ServiceHealth } from "../../api/types.ts";
 import { cx } from "../../lib/cx.ts";
 import { Panel } from "../ui/Panel.tsx";
 
-const statusText = { operational: "Operational", degraded: "Degraded", down: "Down" };
-const dot = { operational: "bg-ok", degraded: "bg-sev3", down: "bg-sev1" };
+const statusText = {
+  operational: "Operational",
+  degraded: "Degraded",
+  down: "Down",
+  unknown: "Unknown",
+};
+const dot = { operational: "bg-ok", degraded: "bg-sev3", down: "bg-sev1", unknown: "bg-fg-3" };
 
 function Row(props: {
   name: string;
@@ -32,7 +37,7 @@ function Row(props: {
   );
 }
 
-/** The only real check in the interface: it calls the Worker's own health route. */
+/** Calls the Worker's own health route, also in the demo. */
 function ApplicationRow() {
   const [state, setState] = useState<"checking" | "up" | "down">("checking");
   useEffect(() => {
@@ -50,6 +55,7 @@ function ApplicationRow() {
 }
 
 export function SystemHealth() {
+  const { source } = useApi();
   const { data = [] } = useResource<ServiceHealth[]>("health", (api) => api.listServiceHealth());
   return (
     <Panel title="System health" note="Not a Cloudflare status page">
@@ -62,7 +68,7 @@ export function SystemHealth() {
             detail={s.detail}
             tone={dot[s.status]}
             text={statusText[s.status]}
-            hollow
+            hollow={source === "demo"}
           />
         ))}
       </ul>

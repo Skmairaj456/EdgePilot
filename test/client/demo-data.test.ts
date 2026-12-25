@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createDemoApi } from "../../src/client/api/demo.ts";
 import { buildRecords } from "../../src/client/demo/build.ts";
-import { buildConversations, samplePrompts } from "../../src/client/demo/conversations.ts";
+import { buildConversations } from "../../src/client/demo/conversations.ts";
+import { samplePrompts } from "../../src/client/lib/sample-prompts.ts";
 import {
   classificationSchema,
   contextSchema,
@@ -59,16 +60,16 @@ describe("demo records", () => {
 describe("demo replies", () => {
   it("never presents a reply to free text as an AI answer", async () => {
     const api = createDemoApi(NOW, 0);
-    const { id } = await api.createConversation("Test");
+    const { id } = await api.createConversation("platform", "Test");
     await api.sendMessage(id, "The database is slow");
     const reply = (await api.getConversation(id)).messages.at(-1)!;
-    expect(reply.content).toContain("not connected yet");
+    expect(reply.content).toContain("not sent to an AI model");
     expect(reply.incidentId).toBeNull();
   });
 
   it("labels a prepared result as a sample", async () => {
     const api = createDemoApi(NOW, 0);
-    const { id } = await api.createConversation("Test");
+    const { id } = await api.createConversation("platform", "Test");
     await api.sendMessage(id, samplePrompts[0]!.prompt);
     const reply = (await api.getConversation(id)).messages.at(-1)!;
     expect(reply.content).toMatch(/Sample result.*No AI model was called/);

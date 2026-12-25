@@ -26,7 +26,7 @@ export default defineConfig(({ mode, command, isPreview }) => ({
     tailwindcss(),
     // Workers AI has no local version, so it needs a Cloudflare sign-in. Offline mode runs
     // everything else, and AI calls fail with an error.
-    cloudflare({ remoteBindings: mode !== "offline" }),
+    cloudflare({ remoteBindings: mode !== "offline" && mode !== "demo" }),
   ],
   environments: {
     client: {

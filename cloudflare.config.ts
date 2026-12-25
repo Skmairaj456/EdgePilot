@@ -1,11 +1,10 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "./src/worker/index.ts" with { type: "cf-worker" };
 
 // Names the local simulated database, so that migrations and the development server use the same one.
 // It is not a real database. Only production mode may be deployed.
 const LOCAL_DATABASE = "10ca1000-0000-4000-8000-000000000001";
 
-// The Durable Object and the Workflow are added in the phase that first uses them.
 export default defineConfig(({ mode }) => ({
   worker: {
     name: "edgepilot",
@@ -14,6 +13,10 @@ export default defineConfig(({ mode }) => ({
     assets: {
       notFoundHandling: "single-page-application",
       runWorkerFirst: ["/api/*"],
+    },
+    exports: {
+      InvestigationWorkflow: exports.workflow({ name: "edgepilot-investigation" }),
+      LiveRoom: exports.durableObject({ storage: "sqlite" }),
     },
     env: {
       // Workers AI has no local version. The test tooling needs this set explicitly to reach it.

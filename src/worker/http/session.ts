@@ -3,12 +3,13 @@ import { bodyLimit } from "hono/body-limit";
 import type { z } from "zod";
 import type { VerifyIdentity } from "../auth/access.ts";
 import { type Account, signIn } from "../db/users.ts";
+import type { Platform } from "../platform.ts";
 import { ApiError, validationError } from "./errors.ts";
 
 export type AppEnv = { Bindings: Env; Variables: { requestId: string } };
 export type SessionEnv = {
   Bindings: Env;
-  Variables: AppEnv["Variables"] & { account: Account };
+  Variables: AppEnv["Variables"] & { account: Account; expiresAt: number; platform: Platform };
 };
 
 const MAX_BODY = 64 * 1024;
@@ -18,17 +19,23 @@ export function authenticate(verify: VerifyIdentity): MiddlewareHandler<SessionE
   return async (c, next) => {
     const identity = await verify(c.req.raw);
     if (!identity) throw new ApiError("unauthenticated", "Sign in to continue.");
+    c.set("expiresAt", identity.expiresAt);
     c.set("account", await signIn(c.env.DB, identity.email));
     await next();
   };
 }
 
-/** Checks on requests that change data. Browsers attach the Access cookie to cross-site requests. */
-export const protectWrites: MiddlewareHandler<SessionEnv> = async (c, next) => {
-  if (isRead(c.req.method)) return next();
+/** Browsers attach the Access cookie to cross-site requests, so the origin must match. */
+export function requireSameOrigin(c: Context<SessionEnv>): void {
   if (c.req.header("Origin") !== new URL(c.req.url).origin) {
     throw new ApiError("origin_not_allowed", "This request came from another site.");
   }
+}
+
+/** Checks on requests that change data. */
+export const protectWrites: MiddlewareHandler<SessionEnv> = async (c, next) => {
+  if (isRead(c.req.method)) return next();
+  requireSameOrigin(c);
   const type = c.req.header("Content-Type")?.split(";")[0]?.trim().toLowerCase();
   // A DELETE has no body, so it has no type either.
   if (c.req.raw.body && type !== "application/json") {

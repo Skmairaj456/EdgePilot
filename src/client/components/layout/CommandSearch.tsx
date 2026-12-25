@@ -24,36 +24,44 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const listId = useId();
   const { workspaceId } = usePreferences().preferences;
-  const { data } = useResource(`search:${workspaceId}`, async (api) => {
-    const [incidents, runs, articles] = await Promise.all([
-      api.listIncidents({ workspaceId, pageSize: 200 }),
-      api.listInvestigations({ workspaceId }),
-      api.listArticles(),
-    ]);
-    return { incidents: incidents.items, runs, articles };
-  });
+  const { data } = useResource(
+    `search:${workspaceId}:${query}`,
+    async (api) => {
+      const [incidents, runs, articles] = await Promise.all([
+        api.listIncidents({ workspaceId, q: query, pageSize: 5 }),
+        query ? api.listInvestigations({ workspaceId, q: query, pageSize: 3 }) : [],
+        api.listArticles(),
+      ]);
+      return { query, incidents: incidents.items, runs, articles };
+    },
+    { keep: true },
+  );
+  // Until the results for this text arrive, keep only the earlier ones that still fit.
+  const isCurrent = data?.query === query;
 
   const limit = query ? 5 : 3;
   const results: Result[] = [
     ...(data?.incidents ?? [])
-      .filter((i) => matches(query, i.id, i.title, ...i.affectedServices))
+      .filter((i) => isCurrent || matches(query, i.ref, i.title, ...i.affectedServices))
       .slice(0, limit)
       .map((i) => ({
         id: i.id,
         group: "Incidents",
         label: i.title,
-        hint: `${i.id} · ${severityLabel[i.severity]} · ${statusLabel[i.status]}`,
+        hint: [i.ref, i.severity && severityLabel[i.severity], statusLabel[i.status]]
+          .filter(Boolean)
+          .join(" · "),
         to: `/incidents/${i.id}`,
         icon: Siren,
       })),
     ...(query ? (data?.runs ?? []) : [])
-      .filter((r) => matches(query, r.id, r.incident.title))
+      .filter((r) => isCurrent || matches(query, r.incident.ref, r.incident.title))
       .slice(0, 3)
       .map((r) => ({
         id: r.id,
         group: "Workflow runs",
         label: r.incident.title,
-        hint: `${r.id} · ${runStatusLabel[r.status]}`,
+        hint: `${r.incident.ref}, run ${r.runNumber} · ${runStatusLabel[r.status]}`,
         to: `/workflows/${r.id}`,
         icon: Workflow,
       })),

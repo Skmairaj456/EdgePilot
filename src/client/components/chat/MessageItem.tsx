@@ -68,7 +68,9 @@ export function MessageItem({ message }: { message: Message }) {
           </p>
         )}
         <Markdown>{message.content}</Markdown>
-        {message.incidentId && <InvestigationCard incidentId={message.incidentId} />}
+        {message.incidentId && (
+          <InvestigationCard incidentId={message.incidentId} runId={message.investigationId} />
+        )}
         {footer}
       </div>
     </article>

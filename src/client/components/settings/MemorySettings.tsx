@@ -8,7 +8,7 @@ import { SettingsSection } from "./SettingsSection.tsx";
 import { TagInput } from "./TagInput.tsx";
 
 export function MemorySettings() {
-  const { preferences, update } = usePreferences();
+  const { preferences, update, save } = usePreferences();
   const toast = useToast();
   const [context, setContext] = useState(preferences.customContext);
   const [clearing, setClearing] = useState(false);
@@ -16,11 +16,11 @@ export function MemorySettings() {
   return (
     <SettingsSection
       title="Memory"
-      description="What EdgePilot should know before every investigation. Until the assistant is connected, this is only saved in your browser."
+      description="What EdgePilot should know before every investigation. The model receives it as evidence, and you can see it in the incident."
     >
       <Switch
         label="Learn from resolved incidents"
-        hint="Use what fixed earlier incidents as evidence in similar ones. Applies once the assistant is connected."
+        hint="Use what fixed earlier incidents as evidence in similar ones."
         checked={preferences.usePastIncidents}
         onChange={(usePastIncidents) => update({ usePastIncidents })}
       />
@@ -34,9 +34,12 @@ export function MemorySettings() {
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          update({ customContext: context.trim() });
-          setContext(context.trim());
-          toast("Notes saved in this browser");
+          void save({ customContext: context.trim() }).then((stored) => {
+            if (!stored) return;
+            // The server hides secrets, so what it kept can differ.
+            setContext(stored.customContext ?? "");
+            toast("Notes saved");
+          });
         }}
       >
         <Field

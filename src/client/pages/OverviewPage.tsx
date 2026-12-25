@@ -25,7 +25,7 @@ export function OverviewPage() {
       const [overview, recent, runs] = await Promise.all([
         api.getOverview(workspaceId, range),
         api.listIncidents({ workspaceId, pageSize: 7 }),
-        api.listInvestigations({ workspaceId }),
+        api.listInvestigations({ workspaceId, pageSize: 5 }),
       ]);
       return { overview, recent: recent.items, runs };
     },
@@ -78,12 +78,18 @@ export function OverviewPage() {
                 </Link>
               }
             >
-              <DataTable
-                label="Recent incidents"
-                rows={recent}
-                columns={incidentColumns}
-                {...incidentLink}
-              />
+              {recent.length ? (
+                <DataTable
+                  label="Recent incidents"
+                  rows={recent}
+                  columns={incidentColumns}
+                  {...incidentLink}
+                />
+              ) : (
+                <p className="px-4 pb-4 text-sm text-fg-3">
+                  No incidents yet. Report one, and EdgePilot will investigate it.
+                </p>
+              )}
             </Panel>
             <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
               <WorkflowActivity runs={runs} steps={overview.steps} />

@@ -11,10 +11,7 @@ const detailHint = {
 export function AiSettings() {
   const { preferences, update } = usePreferences();
   return (
-    <SettingsSection
-      title="AI configuration"
-      description="How investigations are shown and run. No AI model is connected to this interface yet."
-    >
+    <SettingsSection title="AI configuration" description="How investigations are shown and run.">
       <div className="divide-y divide-line">
         <SettingRow label="Detail shown first" hint={detailHint[preferences.responseDetail]}>
           <Segmented
@@ -30,7 +27,7 @@ export function AiSettings() {
         </SettingRow>
         <Switch
           label="Ask when something is missing"
-          hint="An investigation may pause to ask you one question. Applies once the assistant is connected."
+          hint="An investigation may pause to ask you one question."
           checked={preferences.askClarifications}
           onChange={(askClarifications) => update({ askClarifications })}
         />

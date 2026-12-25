@@ -7,9 +7,8 @@ import type {
   StepKey,
 } from "../../shared/stages.ts";
 
-// These follow the planned REST contract in ARCHITECTURE.md section 9 and the D1 schema, and reuse
-// the stage outputs from src/shared. When a route is built, its schema moves to src/shared and
-// these aliases point to it. Types marked "No route planned" exist only for the interface.
+// What the screens work with. The live client builds these from the contracts in src/shared, and the
+// demo client from its sample records.
 
 export type Severity = Classification["severity"];
 export type Category = Classification["category"];
@@ -18,12 +17,15 @@ export type IncidentStatus = "open" | "investigating" | "mitigated" | "resolved"
 
 export type Incident = {
   id: string;
+  /** What people see, such as INC-1048. The demo also uses it as the ID. */
+  ref: string;
   workspaceId: string;
   title: string;
   description: string;
   status: IncidentStatus;
-  severity: Severity;
-  category: Category;
+  /** Null until the incident is classified. */
+  severity: Severity | null;
+  category: Category | null;
   affectedServices: string[];
   resolutionNote: string | null;
   createdAt: number;
@@ -35,6 +37,10 @@ export type EvidenceItem = {
   label: string;
   source: "user_report" | "log_excerpt" | "clarification" | "past_incident" | "preference";
   content: string;
+  /** The text was deleted together with its conversation. */
+  removed?: boolean;
+  /** Set for earlier incidents. */
+  sourceIncidentId?: string | null;
 };
 
 export type StepOutputs = {
@@ -71,6 +77,8 @@ export type Investigation = {
   error: { code: string; message: string } | null;
   createdAt: number;
   finishedAt: number | null;
+  /** What Cloudflare said about a run that has been quiet for a while. */
+  execution?: { status: string; checkedAt: number } | null;
 };
 export type InvestigationWithIncident = Investigation & { incident: Incident };
 
@@ -87,7 +95,10 @@ export type Message = {
   role: "user" | "assistant";
   kind: "text" | "investigation" | "clarification" | "error";
   content: string;
+  /** Shows the incident below the message. */
   incidentId: string | null;
+  /** The run that the message announced. */
+  investigationId?: string | null;
   createdAt: number;
 };
 export type ConversationSummary = {
@@ -116,6 +127,7 @@ export type InvestigationQuery = {
   status?: InvestigationStatus[];
   severity?: Severity[];
   since?: number;
+  pageSize?: number;
 };
 export type IncidentPatch = {
   status?: IncidentStatus;
@@ -123,7 +135,6 @@ export type IncidentPatch = {
   resolutionNote?: string;
 };
 
-// No route planned for the types below.
 export type Workspace = { id: string; name: string; detail: string };
 export type Range = "14d" | "8w";
 export type Metric = { value: number | null; previous: number | null };
@@ -159,5 +170,5 @@ export type ServiceHealth = {
   id: "ai" | "database" | "workflow";
   name: string;
   detail: string;
-  status: "operational" | "degraded" | "down";
+  status: "operational" | "degraded" | "down" | "unknown";
 };

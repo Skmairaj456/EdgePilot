@@ -15,14 +15,18 @@ export const isFinished = (run: Investigation) => run.finishedAt !== null;
 export const countSteps = (run: Investigation, status: StepStatus) =>
   run.steps.filter((step) => step.status === status).length;
 
-/** How long a finished run took. An unfinished sample has no duration, because it does not advance. */
+/** How long a finished run took. */
 export const runDuration = (run: Investigation): string =>
   run.finishedAt === null ? "Not finished" : duration(run.finishedAt - run.createdAt);
 
 export function currentStage(run: Investigation): string {
   if (run.status === "completed") return "Done";
+  if (run.status === "queued") return "Not started";
   const step = run.steps.find((s) => s.status === "running" || s.status === "failed");
-  return step ? stageShort[step.key] : "Stopped";
+  if (step) return stageShort[step.key];
+  // Between two stages, or paused after one.
+  if (run.currentStep && run.finishedAt === null) return stageShort[run.currentStep];
+  return "Stopped";
 }
 
 /** The most complete summary that the run produced. */

@@ -24,7 +24,7 @@ export function Avatar({ name }: { name: string }) {
 
 /** `full` shows the name beside the avatar, as in the open sidebar. */
 export function UserMenu({ full, up }: { full?: boolean; up?: boolean }) {
-  const { preferences } = usePreferences();
+  const { preferences, email } = usePreferences();
   const navigate = useNavigate();
   const { displayName, role } = preferences;
   return (
@@ -51,7 +51,7 @@ export function UserMenu({ full, up }: { full?: boolean; up?: boolean }) {
       header={
         <>
           <p className="text-sm font-medium">{displayName}</p>
-          <p className="text-xs text-fg-3">Demo profile. Sign-in is not connected yet.</p>
+          <p className="text-xs text-fg-3">{email ?? "Demo profile"}</p>
         </>
       }
       items={[

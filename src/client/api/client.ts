@@ -1,3 +1,4 @@
+import type { ErrorCode, UpdatePreferences, UpdateUser, User } from "../../shared/api.ts";
 import type {
   Article,
   Conversation,
@@ -16,14 +17,24 @@ import type {
   Workspace,
 } from "./types.ts";
 
-// Everything the interface needs from a backend. Screens depend on this and on nothing else, so the
-// demo implementation can be replaced one method at a time as real routes are built.
+// Everything the interface needs from a backend. Screens depend on this and on nothing else. There
+// are two implementations: live.ts calls the Worker, and demo.ts holds sample data in memory.
 export interface EdgePilotApi {
   /** Shown throughout the interface, so demo data is never mistaken for real data. */
   readonly source: "demo" | "live";
-  /** Called after any change, so open screens can reload. Live events will use the same hook. */
+  /** Called after any change, so open screens can reload. Live events use the same hook. */
   subscribe(this: void, listener: () => void): () => void;
   version(this: void): number;
+  /** Whether the last request failed to reach the server. */
+  readonly connection: {
+    subscribe(this: void, listener: () => void): () => void;
+    isLost(this: void): boolean;
+  };
+
+  /** Null in the demo, which has no account. */
+  getUser(): Promise<User | null>;
+  saveUser(changes: UpdateUser): Promise<User>;
+  savePreferences(changes: UpdatePreferences): Promise<User>;
 
   listWorkspaces(): Promise<Workspace[]>;
   getOverview(workspaceId: string, range: Range): Promise<Overview>;
@@ -35,10 +46,14 @@ export interface EdgePilotApi {
 
   listInvestigations(query: InvestigationQuery): Promise<InvestigationWithIncident[]>;
   getInvestigation(id: string): Promise<InvestigationWithIncident>;
+  /** Returns the ID of the new run. */
+  startInvestigation(incidentId: string): Promise<string>;
+  cancelInvestigation(id: string): Promise<void>;
+  answerQuestion(id: string, answer: string): Promise<void>;
 
-  listConversations(): Promise<ConversationSummary[]>;
+  listConversations(workspaceId: string): Promise<ConversationSummary[]>;
   getConversation(id: string): Promise<Conversation>;
-  createConversation(title: string): Promise<ConversationSummary>;
+  createConversation(workspaceId: string, title: string): Promise<ConversationSummary>;
   deleteConversation(id: string): Promise<void>;
   sendMessage(conversationId: string, content: string): Promise<void>;
 
@@ -50,10 +65,14 @@ export interface EdgePilotApi {
 }
 
 export class ApiError extends Error {
-  readonly code: "not_found" | "internal_error";
+  readonly code: ErrorCode | "offline";
   constructor(code: ApiError["code"], message: string) {
     super(message);
     this.name = "ApiError";
     this.code = code;
   }
 }
+
+/** The server's messages are written for users. Anything else gets the fallback. */
+export const errorText = (error: unknown, fallback: string): string =>
+  error instanceof ApiError ? error.message : fallback;

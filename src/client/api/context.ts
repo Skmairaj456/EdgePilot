@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { EdgePilotApi } from "./client.ts";
+import { ApiError, type EdgePilotApi } from "./client.ts";
 
 export const ApiContext = createContext<EdgePilotApi | null>(null);
 
@@ -16,12 +16,22 @@ export function useApi(): EdgePilotApi {
   return api;
 }
 
+/** True while the server cannot be reached. Screens then show the last data they had. */
+export function useConnectionLost(): boolean {
+  const { subscribe, isLost } = useApi().connection;
+  return useSyncExternalStore(subscribe, isLost);
+}
+
+const isFinal = (error: unknown) =>
+  error instanceof ApiError && (error.code === "not_found" || error.code === "unauthenticated");
+
 type State<T> = { key: string | null; data?: T; error?: Error };
 export type Resource<T> = { data: T | undefined; error: Error | undefined; retry: () => void };
 
 /**
  * Loads data and reloads it when `key` or the API's data changes. `key` must name everything the
- * loader depends on. With `keep`, the previous result stays on screen while a new one loads.
+ * loader depends on. With `keep`, the previous result stays on screen while a new one loads. A
+ * reload that fails keeps what is on screen, unless the record is gone or the session has ended.
  */
 export function useResource<T>(
   key: string,
@@ -42,7 +52,12 @@ export function useResource<T>(
     latest.current(api).then(
       (data) => current && setState({ key, data }),
       (error: unknown) =>
-        current && setState({ key, error: error instanceof Error ? error : new Error("Unknown") }),
+        current &&
+        setState((last) =>
+          last.key === key && last.data !== undefined && !isFinal(error)
+            ? last
+            : { key, error: error instanceof Error ? error : new Error("Unknown") },
+        ),
     );
     return () => {
       current = false;

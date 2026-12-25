@@ -1,7 +1,9 @@
 import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { errorText } from "../api/client.ts";
 import { useApi, useResource } from "../api/context.ts";
+import { usePreferences } from "../app/preferences.tsx";
 import { Composer } from "../components/chat/Composer.tsx";
 import { ConversationList } from "../components/chat/ConversationList.tsx";
 import { MessageList } from "../components/chat/MessageList.tsx";
@@ -21,6 +23,7 @@ export default function AssistantPage() {
   const { conversationId } = useParams();
   const api = useApi();
   const toast = useToast();
+  const { workspaceId } = usePreferences().preferences;
   const navigate = useNavigate();
   const [listAt, setListAt] = useState<string | null>(null);
   // Unsent text for each conversation, so that switching or a failure never loses it.
@@ -40,13 +43,14 @@ export default function AssistantPage() {
     let id = conversationId;
     try {
       if (!id) {
-        id = (await api.createConversation(titleFrom(content))).id;
+        id = (await api.createConversation(workspaceId, titleFrom(content))).id;
         setWaitingIn(id);
         void navigate(`/assistant/${id}`);
       }
       await api.sendMessage(id, content);
-    } catch {
-      toast("The message was not sent. Your text is still in the box.");
+    } catch (error) {
+      const reason = errorText(error, "The message was not sent.");
+      toast(`${reason} Your text is still in the box.`);
       setDraft(id ?? "new", content);
     } finally {
       setWaitingIn(null);
@@ -79,7 +83,13 @@ export default function AssistantPage() {
               }
             </Load>
           ) : (
-            <Welcome disabled={waiting} onPick={(prompt) => void send(prompt)} />
+            <Welcome
+              disabled={waiting}
+              onPick={(prompt) =>
+                // A real investigation costs something, so the example can be read and edited first.
+                api.source === "demo" ? void send(prompt) : setDraft(here, prompt)
+              }
+            />
           )}
           {!resource.error && (
             <Composer
@@ -87,8 +97,8 @@ export default function AssistantPage() {
               busy={waitingIn !== null}
               note={
                 api.source === "demo"
-                  ? "Demo mode: no AI model is connected, and messages stay in this tab."
-                  : "EdgePilot can be wrong. Check the evidence before you act."
+                  ? "Demo mode: no AI model is used, and messages stay in this tab."
+                  : "EdgePilot can be wrong. Check the evidence before you act. Do not paste passwords or keys."
               }
               text={drafts[here] ?? ""}
               onChange={(text) => setDraft(here, text)}

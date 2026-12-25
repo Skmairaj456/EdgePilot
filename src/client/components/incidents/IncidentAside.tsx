@@ -10,6 +10,7 @@ import {
   categoryLabel,
   dateTime,
   duration,
+  NOT_CLASSIFIED,
   severityHint,
   severityLabel,
   statusLabel,
@@ -71,7 +72,7 @@ export function IncidentAside({ incident, onResolve }: Props) {
           </Property>
           <Property label="Severity">
             <Menu
-              label={`Severity: ${severityLabel[incident.severity]}`}
+              label={`Severity: ${incident.severity ? severityLabel[incident.severity] : NOT_CLASSIFIED}`}
               triggerClass={editClass}
               trigger={
                 <>
@@ -88,12 +89,14 @@ export function IncidentAside({ incident, onResolve }: Props) {
               }))}
             />
           </Property>
-          <Property label="Category">{categoryLabel[incident.category]}</Property>
+          <Property label="Category">
+            {incident.category ? categoryLabel[incident.category] : NOT_CLASSIFIED}
+          </Property>
           <Property label="Services">
             <span className="flex flex-wrap gap-1.5 py-1">
-              {incident.affectedServices.map((name) => (
-                <Service key={name} name={name} />
-              ))}
+              {incident.affectedServices.length
+                ? incident.affectedServices.map((name) => <Service key={name} name={name} />)
+                : "Unknown"}
             </span>
           </Property>
           <Property label="Created">
@@ -117,14 +120,14 @@ export function IncidentAside({ incident, onResolve }: Props) {
                 >
                   <span className="block text-sm font-medium">{other.title}</span>
                   <span className="text-xs text-fg-3">
-                    {other.id}, {statusLabel[other.status].toLowerCase()}, {ago(other.createdAt)}
+                    {other.ref}, {statusLabel[other.status].toLowerCase()}, {ago(other.createdAt)}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-fg-3">No incident shares a service or category.</p>
+          <p className="text-sm text-fg-3">No similar incident in this workspace.</p>
         )}
       </Panel>
     </aside>

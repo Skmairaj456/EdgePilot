@@ -1,4 +1,5 @@
-import { samplePrompts } from "../../demo/conversations.ts";
+import { useApi } from "../../api/context.ts";
+import { samplePrompts } from "../../lib/sample-prompts.ts";
 
 /** Shown before the first message. */
 export function Welcome({
@@ -8,6 +9,7 @@ export function Welcome({
   disabled: boolean;
   onPick: (prompt: string) => void;
 }) {
+  const { source } = useApi();
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="m-auto w-full max-w-3xl px-4 py-8 sm:px-6">
@@ -16,7 +18,9 @@ export function Welcome({
           Say what you see, when it began, and what changed. Pasted errors and logs help most: every
           conclusion points back to the evidence you give.
         </p>
-        <h3 className="mt-8 text-sm text-fg-3">Sample prompts with prepared results</h3>
+        <h3 className="mt-8 text-sm text-fg-3">
+          {source === "demo" ? "Sample prompts with prepared results" : "Examples to start from"}
+        </h3>
         <ul className="mt-2 grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2">
           {samplePrompts.map(({ label, prompt }) => (
             <li key={label} className="bg-panel">

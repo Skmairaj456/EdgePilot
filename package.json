@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite dev",
     "dev:offline": "vite dev --mode offline",
+    "dev:demo": "vite dev --mode demo",
     "build": "vite build",
     "preview": "vite preview",
     "deploy:check": "cf deploy --dry-run",

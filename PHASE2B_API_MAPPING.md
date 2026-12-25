@@ -1,5 +1,7 @@
 # Phase 2B: API mapping
 
+> **Planning record from 2026-12-16.** It describes the state before the work began. [ARCHITECTURE.md](ARCHITECTURE.md) describes the code as it is.
+
 **Status:** approved on 2026-12-16. Routes 1 to 11, 13, 14, and 17 to 24 are built, in slices 1 and 2, and await review. Their exact contracts are in `src/shared/api.ts` and `src/shared/records.ts`. The "Status" column describes the code before slice 1.
 **Related:** [PHASE2B_ARCHITECTURE.md](PHASE2B_ARCHITECTURE.md), [PHASE2B_IMPLEMENTATION_PLAN.md](PHASE2B_IMPLEMENTATION_PLAN.md)
 

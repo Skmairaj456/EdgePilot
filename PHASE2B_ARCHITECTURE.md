@@ -1,5 +1,7 @@
 # Phase 2B: Backend integration architecture
 
+> **Planning record from 2026-12-16.** It describes the state before the work began. [ARCHITECTURE.md](ARCHITECTURE.md) describes the code as it is.
+
 **Status:** approved on 2026-12-16, with one change (decision 5). Slices 1 and 2, identity, data, and the product routes without AI, are built and awaiting review. Everything else is still a design. Section 2 describes the code before slice 1.
 **Reviewed at:** commit `b2626fe`.
 **Related:** [PHASE2B_API_MAPPING.md](PHASE2B_API_MAPPING.md) has every endpoint. [PHASE2B_IMPLEMENTATION_PLAN.md](PHASE2B_IMPLEMENTATION_PLAN.md) has the build order. [ARCHITECTURE.md](ARCHITECTURE.md) is the approved design this builds on.

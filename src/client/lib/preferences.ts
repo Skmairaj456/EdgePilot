@@ -10,8 +10,8 @@ function isTimeZone(timeZone: string): boolean {
   }
 }
 
-// The first four fields match `user_preferences` in D1 and will move to PATCH /me/preferences.
-// Nothing here is secret. Everything is stored in this browser only.
+// The first group belongs to the account and is saved on the server. The second stays in this
+// browser. The demo has no account, so it keeps everything in the browser.
 export const preferencesSchema = z.object({
   responseDetail: z.enum(["brief", "standard", "detailed"]).catch("standard"),
   timezone: z.string().refine(isTimeZone).catch("UTC"),
@@ -19,9 +19,9 @@ export const preferencesSchema = z.object({
   customContext: z.string().max(2_000).catch(""),
   askClarifications: z.boolean().catch(true),
   usePastIncidents: z.boolean().catch(true),
-
   displayName: z.string().max(60).catch("Demo engineer"),
   role: z.string().max(60).catch("Platform engineering"),
+
   workspaceId: z.string().catch("platform"),
   theme: z.enum(["dark", "light", "system"]).catch("dark"),
   density: z.enum(["comfortable", "compact"]).catch("comfortable"),
@@ -38,6 +38,14 @@ export const preferencesSchema = z.object({
 });
 export type Preferences = z.infer<typeof preferencesSchema>;
 
+const browserOnly = preferencesSchema.pick({
+  workspaceId: true,
+  theme: true,
+  density: true,
+  reduceMotion: true,
+  sidebarCollapsed: true,
+  notify: true,
+});
 const KEY = "edgepilot.preferences";
 export const defaults = (): Preferences => preferencesSchema.parse({});
 
@@ -49,9 +57,11 @@ export function loadPreferences(): Preferences {
   }
 }
 
-export function savePreferences(preferences: Preferences) {
+export function savePreferences(preferences: Preferences, hasAccount = false) {
+  // Notes about someone's systems should not stay behind on a shared computer.
+  const stored = hasAccount ? browserOnly.parse(preferences) : preferences;
   try {
-    localStorage.setItem(KEY, JSON.stringify(preferences));
+    localStorage.setItem(KEY, JSON.stringify(stored));
   } catch {
     // Storage can be full or blocked. The preferences still apply until the page is closed.
   }

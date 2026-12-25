@@ -23,6 +23,7 @@ import type {
 import { cx } from "../../lib/cx.ts";
 import {
   levelLabel,
+  NOT_CLASSIFIED,
   runStatusLabel,
   severityHint,
   severityLabel,
@@ -46,7 +47,8 @@ export const severityFill: Record<Severity, string> = {
 };
 
 /** Four bars, like signal strength, so that severity never depends on colour alone. */
-export function SeverityTag({ severity, hint }: { severity: Severity; hint?: boolean }) {
+export function SeverityTag({ severity, hint }: { severity: Severity | null; hint?: boolean }) {
+  if (!severity) return <span className="text-sm text-fg-3">{NOT_CLASSIFIED}</span>;
   const filled = 5 - Number(severity.at(-1));
   return (
     <span className="inline-flex items-center gap-1.5 text-sm whitespace-nowrap">
@@ -167,7 +169,7 @@ export function DemoTag({ children = "Demo data" }: { children?: string }) {
   return (
     <Tooltip
       side="bottom"
-      content="Everything on this page is invented sample data. No backend or AI model is connected yet."
+      content="Everything here is invented sample data. No AI model produced it."
     >
       <span className="inline-flex items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-1.5 py-0.5 text-xs whitespace-nowrap text-fg-2">
         <FlaskConical aria-hidden="true" className="size-3" />

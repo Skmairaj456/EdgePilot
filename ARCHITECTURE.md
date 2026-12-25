@@ -1,6 +1,6 @@
 # EdgePilot Architecture
 
-**Status:** approved on 2026-12-16 with a single Worker. Progress is tracked in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+**Status:** built, and working locally with the real model. Not deployed. Sections 3 to 9 describe the code as it is.
 **Verified against:** official Cloudflare documentation and published npm packages on 2026-12-15 (UTC).
 
 EdgePilot is an incident management platform. An engineer describes an incident in plain language. EdgePilot runs a durable five-stage investigation, shows progress live, and produces a structured report. It remembers earlier incidents and uses them in later investigations.
@@ -36,7 +36,7 @@ flowchart LR
   subgraph W["EdgePilot Worker (one deployment)"]
     ASSETS["Static Assets"]
     API["HTTP API (Hono)"]
-    ROOM["ConversationRoom<br/>Durable Object"]
+    ROOM["LiveRoom<br/>Durable Object"]
     WF["InvestigationWorkflow<br/>Workflow"]
     AIS["AI service module"]
   end
@@ -46,14 +46,12 @@ flowchart LR
   UI --> ACCESS
   ACCESS --> ASSETS
   ACCESS -->|"REST and WebSocket"| API
-  API -->|RPC| ROOM
+  API -->|"connect"| ROOM
+  API -->|"start, answer, cancel"| WF
   API --> D1
-  ROOM -->|"create instance"| WF
-  WF -->|"progress by RPC"| ROOM
-  ROOM --> AIS
+  WF -->|"change events by RPC"| ROOM
   WF --> AIS
   AIS --> AI
-  ROOM --> D1
   WF --> D1
   ROOM -->|"live events"| UI
 ```
@@ -63,16 +61,16 @@ flowchart LR
 | State | Owner | Reason |
 | --- | --- | --- |
 | Durable business records | **D1** | Queryable across conversations, and survives everything else |
-| Live coordination: sockets, message order, event replay, pending chat jobs | **Durable Object** | One single-threaded instance per conversation |
+| Open live connections and their expiry | **Durable Object** | One instance per user, reachable from the Workflow |
 | Execution progress and retries | **Workflow** | Survives restarts and resumes at the last completed step |
 | Inference | **AI service** | Stateless, with no storage access |
 
-D1 is the system of record. If a Durable Object's storage were lost, only replay of recent live events would be affected.
+D1 is the system of record. Events only say that something changed, so losing one costs a delay and never data.
 
 ### Component responsibilities
 
-- **HTTP API:** authentication, validation, ownership checks, rate limits, and reads from D1. It holds no state.
-- **`ConversationRoom`:** assigns message sequence numbers, writes messages to D1, runs chat replies, and broadcasts events. There is one instance per conversation, addressed with `getByName(conversationId)`.
+- **HTTP API:** authentication, validation, ownership checks, rate limits, and all reads and writes that a person starts. It holds no state.
+- **`LiveRoom`:** holds a user's WebSockets, sends them change events, and closes them when the sign-in expires. There is one instance per user.
 - **`InvestigationWorkflow`:** runs the five stages and writes results to D1. There is one instance per investigation.
 - **AI service:** prompts, schemas, validation, error classification, and token budgets.
 
@@ -80,12 +78,12 @@ D1 is the system of record. If a Durable Object's storage were lost, only replay
 
 | Folder in `src/client` | Holds |
 | --- | --- |
-| `api/` | The `EdgePilotApi` interface, its types, and its implementations. Screens never call `fetch`. |
+| `api/` | The `EdgePilotApi` interface, its types, and its two implementations: `live.ts` and `demo.ts`. Screens never call `fetch`. |
 | `demo/` | Demo data. Only the demo implementation reads it. |
 | `lib/` | Logic without React, such as metrics, run timing, and report export |
 | `components/`, `pages/` | Display. Filters live in the URL, and device preferences in local storage. |
 
-Today the only implementation is the demo one. It keeps changes in memory, and they are lost on reload. A REST implementation will replace it.
+The normal build uses `live.ts`, which calls the API and checks every reply against the shared schemas. `npm run dev:demo` uses `demo.ts`, which keeps sample data in memory. The choice is made when building, so the normal build contains no demo incidents.
 
 The Content-Security-Policy blocks `data:` URLs and code generation. Fonts are therefore never embedded in the stylesheet, and Zod's code generation is turned off in the browser.
 
@@ -116,63 +114,28 @@ If Pages is a fixed requirement, it works like this:
 
 ### 5.1 Configuration
 
-This configuration was built and type-checked in a throwaway probe ([section 13](#13-verification-record)). `dev.remote` was added in Phase 1, because the test tooling could not reach Workers AI without it.
+The full configuration is in [cloudflare.config.ts](cloudflare.config.ts). It declares the Workflow and the Durable Object as exports of the Worker, and binds Workers AI, D1, and a rate limiter. `dev.remote` is set for Workers AI, because the test tooling could not reach it otherwise.
 
-```ts
-// cloudflare.config.ts
-import { bindings, defineConfig, exports } from "cf/config";
-import * as entrypoint from "./src/worker/index.ts" with { type: "cf-worker" };
-
-export default defineConfig({
-  worker: {
-    name: "edgepilot",
-    entrypoint,
-    compatibilityDate: "2026-12-15",
-    assets: {
-      notFoundHandling: "single-page-application",
-      runWorkerFirst: ["/api/*"],
-    },
-    exports: {
-      ConversationRoom: exports.durableObject({ storage: "sqlite" }),
-      InvestigationWorkflow: exports.workflow({ name: "edgepilot-investigation" }),
-    },
-    env: {
-      AI: bindings.ai({ dev: { remote: true } }),
-      DB: bindings.d1({ id: "<DATABASE_ID>", name: "edgepilot" }),
-      ACCESS_TEAM_DOMAIN: bindings.text("<TEAM>.cloudflareaccess.com"),
-      ACCESS_AUD: bindings.text("<AUDIENCE_TAG>"),
-      CHAT_LIMITER: bindings.rateLimit({
-        namespace: "1001",
-        simple: { limit: 20, period: 60 },
-      }),
-    },
-    previewUrls: false,
-    observability: { enabled: true },
-  },
-});
-```
-
-The Durable Object and Workflow are reached through `ctx.exports.ConversationRoom` and `ctx.exports.InvestigationWorkflow`. Binding them to their own Worker by name also runs, but types the Durable Object stub as `undefined`.
+The Durable Object and Workflow are reached through `exports.LiveRoom` and `exports.InvestigationWorkflow` from `cloudflare:workers`. Binding them to their own Worker by name also runs, but types the Durable Object stub as `undefined`.
 
 ### 5.2 Workers AI
 
 - **Model:** `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. It is in the current catalog and on the JSON Mode supported list.
 - **Context window:** 24,000 tokens for input and output together.
 - **Structured calls:** `response_format: { type: "json_schema", json_schema }`.
-- **Chat replies:** `stream: true`, which returns server-sent events.
 
 Documented behaviour that shapes the design:
 
 | Fact | Consequence |
 | --- | --- |
-| JSON Mode does not support streaming | Investigation stages are not streamed. They show stage-level progress. Only chat text streams. |
+| JSON Mode does not support streaming | Investigation stages are not streamed. They show stage-level progress. |
 | Schema compliance is not guaranteed. The API can return `JSON Mode couldn't be met`. | Every result is validated with Zod, with one repair attempt |
 | `max_tokens` defaults to 256 | Every call sets it explicitly, or reports would be cut off |
 | JSON Mode examples return `response` as an object, while the published types say `string` | The parser accepts both |
 | JSON Mode constrains the reply but does not explain the fields to the model. Live replies contained fragments such as `":{"` in place of text. | The prompt includes the JSON Schema, earlier findings are sent as an outline instead of JSON, and validation rejects text with no letters or numbers |
 | Errors carry their code only at the start of `message`, for example `AiError: 4006: …`. There is no `code` property. | One function reads the code from the message. Nothing else inspects provider text. |
 | A used-up daily allocation returned **`4006`**, while the documentation lists `3036` | Both codes are treated as not retryable |
-| A prompt that is too long fails with `5021` or `8007`. Neither is in the documented error list. | Shorten the evidence and try once more |
+| A prompt that is too long fails with `5021` or `8007`. Neither is in the documented error list. | Evidence is limited to 24,000 characters before the call, and the error is not retried |
 | A prompt that fits, but leaves too little room for `max_tokens`, is accepted without a warning | The budget must count input and output together |
 | A reply cut off by `max_tokens` arrives as text with `finish_reason: "length"` | Report it as cut off, instead of sending it for repair |
 | Local development calls the real model and is billed | Automated tests use a fake AI service |
@@ -185,11 +148,10 @@ Progress is pushed from Workflow steps to the Durable Object by RPC. `WorkflowIn
 
 ### 5.4 Durable Objects
 
-- SQLite storage, which is the only option for new classes.
-- The WebSocket Hibernation API (`ctx.acceptWebSocket`), so idle conversations cost no duration charges.
-- Connection identity is kept with `serializeAttachment` (16,384-byte limit), because memory is cleared on hibernation.
-- Chat replies run from an **alarm**, not from the incoming request. Alarms run at least once and retry on failure, so an accepted message still gets a reply if the object restarts.
-- Each object has **one** alarm. It must serve both chat jobs and closing sockets whose session has expired, so due times are kept in storage and the alarm is always set to the earliest.
+- SQLite storage, which is the only option for new classes. Nothing is stored in it.
+- The WebSocket Hibernation API (`ctx.acceptWebSocket`), so idle connections cost no duration charges.
+- Each connection's expiry time is kept with `serializeAttachment`, because memory is cleared on hibernation.
+- One alarm closes the connections whose sign-in has expired.
 
 ### 5.5 D1
 
@@ -385,29 +347,27 @@ Notes:
 sequenceDiagram
   actor U as Engineer
   participant API
-  participant R as ConversationRoom
+  participant R as LiveRoom
   participant W as Workflow
   participant AI as Workers AI
   participant D as D1
 
   U->>API: POST message
-  API->>R: submitMessage
-  R->>D: save message
-  R-->>U: 202 Accepted
-  Note over R: alarm runs the job
-  R->>AI: route intent
-  R->>D: create incident, evidence, investigation
-  R->>W: create instance
+  API->>D: save message, incident, evidence, and run together
+  API->>W: create instance
+  API-->>U: 202 Accepted
+  W->>D: collect evidence, past incidents, and preferences
   loop five stages
-    W->>R: stage started
     W->>AI: structured call
     W->>D: save stage result
-    W->>R: stage completed
+    W->>R: something changed
     R-->>U: live event
+    U->>API: reload from REST
   end
+  Note over W: after stage 2, it may wait for an answer
   W->>D: save report, index incident
-  W->>R: investigation completed
-  R-->>U: report ready
+  W->>R: something changed
+  R-->>U: live event
 ```
 
 ### Stages
@@ -420,7 +380,7 @@ sequenceDiagram
 | 4. Resolution planning | AI | Immediate, short-term, and preventive actions, each with risk and verification |
 | 5. Report generation | AI summary plus assembly in code | Final report built from the saved stage outputs |
 
-**Scope of context gathering.** EdgePilot analyses what the user provides, their preferences, and past incidents. It does not connect to live logs, metrics, or deployment systems, and the interface says so. A `ContextSource` interface allows those integrations later.
+**Scope of context gathering.** EdgePilot analyses what the user provides, their preferences, and past incidents. It does not connect to live logs, metrics, or deployment systems, and the interface says so. 
 
 **Clarification pause.** If stage 2 finds critical information missing and the user allows questions, the Workflow asks one question and waits with `step.waitForEvent` for up to 10 minutes. On timeout it continues and records the gap in the report.
 
@@ -428,22 +388,22 @@ sequenceDiagram
 
 Each stage has two Workflow steps:
 
-1. `classification.run` marks the stage as running, calls the model, and returns validated output.
-2. `classification.commit` saves the result to D1 and publishes the event.
+1. `classification-run` marks the stage as running, calls the model, and returns validated output.
+2. `classification-commit` saves the result to D1.
 
-If a database write fails, only the commit is retried, so the model call is not paid for twice. Writes are upserts keyed by investigation and stage. Events carry a unique key and duplicates are ignored.
+If a database write fails, only the commit is retried, so the model call is not paid for twice. Writes are upserts keyed by investigation and stage.
 
 | Failure | Handling |
 | --- | --- |
-| Model at capacity (`3040`) or timeout (`3007`) | Step retries: limit 3, delay 5 seconds, exponential backoff, 2-minute timeout |
-| Output fails the schema | One repair call inside the same attempt, then a step retry |
-| Daily AI allocation used up (`4006` observed, `3036` documented) | `NonRetryableError`, with a clear message |
-| Prompt too long (`5021`, or `8007` mentioning context length) | Shorten the evidence and try once more |
-| Invalid request or removed model (`5006`, `5007`, `5028`, other `8007`) | `NonRetryableError`, logged as a configuration fault |
-| Retries exhausted | Final step marks the investigation failed and keeps completed stages, then rethrows so the instance shows as errored |
-| Instance stopped without reporting | When a client connects or an alarm fires, the Durable Object compares D1 with `instance.status()` and corrects the record |
+| Model at capacity (`3040`) or timeout (`3007`) | Step retries: limit 3, delay 10 seconds, exponential backoff, 3-minute timeout |
+| Output fails the schema | The same request once more. If that fails too, the run fails and says why. |
+| Daily AI allocation used up (`4006` observed, `3036` documented) | Not retried. The run fails with a clear message. |
+| Prompt too long (`5021`, or `8007` mentioning context length) | Not retried. The evidence was already shortened. |
+| Invalid request or removed model (`5006`, `5007`, `5028`, other `8007`) | Not retried, and logged |
+| Retries exhausted | The last step marks the investigation failed and keeps the completed stages |
+| Instance stopped without reporting | When someone opens a run that has been quiet for a minute, the API compares D1 with `instance.status()` and corrects the record |
 
-Inside Workflows, the AI service does not add its own transport retries. Only the Workflow retries, which avoids multiplying attempts. Chat replies have no Workflow, so there the AI service retries twice, and only before the first token is sent.
+Inside Workflows, the AI service does not add its own transport retries. Only the Workflow retries, which avoids multiplying attempts.
 
 A user retry creates a **new** investigation with the next `run_number`, which preserves the failed run for review.
 
@@ -479,7 +439,6 @@ Confidence is a low, medium, or high label. A percentage would suggest precision
 | Root cause | 12,000 | 2,000 |
 | Resolution | 10,000 | 2,000 |
 | Report summary | 12,000 | 1,500 |
-| Chat reply | 12,000 | 1,000 |
 
 All totals stay under the 24,000-token window. No tokenizer runs in the Worker, so input is estimated from character count. Measured characters per token range from 1.4 (Base64) and 1.6 (UUIDs) through 2.6 (service logs) to 5.9 (English prose), so the usual figure of 4 is unsafe here. The estimate uses 2 characters per token, and a prompt that still proves too long is shortened and tried once more. Long logs keep their beginning, end, and error lines, and the interface says when text was shortened.
 
@@ -493,89 +452,40 @@ Base path `/api/v1`. JSON bodies. Every route requires authentication except `/h
 | --- | --- | --- |
 | `GET /health` | Liveness check | 200 |
 | `GET /me` | Current user and preferences | 200 |
+| `PATCH /me` | Change the display name or role | 200 |
 | `PATCH /me/preferences` | Update preferences | 200 |
-| `GET /conversations?cursor&limit` | List conversations | 200 |
+| `GET /workspaces`, `POST /workspaces` | List or create workspaces | 200, 201 |
+| `GET /conversations?workspaceId&page&pageSize` | List conversations | 200 |
 | `POST /conversations` | Create a conversation | 201 |
-| `PATCH /conversations/:id` | Rename | 200 |
-| `DELETE /conversations/:id` | Delete with its incidents, after cancelling active work | 204 |
+| `GET /conversations/:id` | Conversation with its latest messages | 200 |
+| `DELETE /conversations/:id` | Delete with its messages and copied evidence. The incident stays. Active work is cancelled. | 204 |
 | `GET /conversations/:id/messages?before&limit` | Message history by sequence number | 200 |
 | `POST /conversations/:id/messages` | Send a message | **202** |
-| `GET /conversations/:id/live?after` | WebSocket upgrade | 101 |
-| `GET /incidents?status&severity&q&cursor` | List and search incidents | 200 |
+| `GET /live` | WebSocket upgrade | 101 |
+| `GET /incidents?workspaceId&q&severity&status&sort&page` | List and search incidents | 200 |
 | `GET /incidents/:id` | Incident with evidence and investigations | 200 |
 | `PATCH /incidents/:id` | Change status, severity, or resolution note | 200 |
 | `POST /incidents/:id/investigations` | Start or retry an investigation | 202 |
+| `GET /investigations?workspaceId&q&status&severity&since&page` | List and search runs | 200 |
 | `GET /investigations/:id` | Status and stage results | 200 |
 | `POST /investigations/:id/clarification` | Answer the pending question | 202 |
 | `POST /investigations/:id/cancel` | Cancel | 202 |
-| `GET /investigations/:id/report?format=json\|md` | Final report | 200 |
+| `GET /overview?workspaceId&range` | Dashboard metrics | 200 |
+| `GET /status` | What EdgePilot observed of its own services in the last hour | 200 |
+| `GET /notifications`, `POST /notifications/read` | List, or mark as read | 200, 204 |
 
-```ts
-// POST /conversations/:id/messages
-type SendMessageRequest = {
-  clientMessageId: string; // UUID. Resending the same ID returns the original result.
-  content: string;         // 1 to 20,000 characters
-};
-type SendMessageResponse = { messageId: string; seq: number };
+Request and response types are the Zod schemas in [src/shared/records.ts](src/shared/records.ts) and [src/shared/api.ts](src/shared/api.ts), which also lists the error codes. Every error has the form `{ error: { code, message, requestId, fields? } }`. A record owned by someone else returns 404, like one that does not exist.
 
-// GET /investigations/:id
-type InvestigationResponse = {
-  id: string;
-  incidentId: string;
-  runNumber: number;
-  status: "queued" | "running" | "waiting_for_input" | "completed" | "failed" | "cancelled";
-  currentStep: StepKey | null;
-  steps: Array<{
-    key: StepKey;
-    status: "pending" | "running" | "completed" | "failed";
-    attempt: number;
-    summary: string | null;
-    output: unknown | null; // typed per stage in src/shared
-    startedAt: number | null;
-    finishedAt: number | null;
-  }>;
-  pendingQuestion: string | null;
-  error: { code: string; message: string } | null;
-};
-type StepKey = "classification" | "context" | "root_cause" | "resolution" | "report";
-
-// Every error response
-type ErrorResponse = {
-  error: { code: ErrorCode; message: string; requestId: string; fields?: Record<string, string> };
-};
-```
-
-| Status | Codes |
-| --- | --- |
-| 400 | `validation_failed` |
-| 401 | `unauthenticated` |
-| 404 | `not_found` (also used for records owned by someone else) |
-| 409 | `investigation_active`, `not_waiting_for_input` |
-| 413 | `payload_too_large` |
-| 429 | `rate_limited`, `daily_limit_reached` |
-| 503 | `ai_unavailable` |
-| 500 | `internal_error` |
-
+Sending a message is safe to repeat: the same `clientMessageId` returns the first result.
 ### Live events
 
 The WebSocket sends from server to client only. Commands use REST, so there is one path for validation and authorization.
 
 ```ts
-type LiveEvent =
-  // Durable: stored, numbered, and replayed after a reconnect
-  | { v: 1; seq: number; type: "message.created"; data: Message }
-  | { v: 1; seq: number; type: "incident.updated"; data: Incident }
-  | { v: 1; seq: number; type: "investigation.updated"; data: InvestigationSummary }
-  | { v: 1; seq: number; type: "step.updated"; data: StepUpdate }
-  | { v: 1; seq: number; type: "clarification.requested"; data: { investigationId: string; question: string } }
-  | { v: 1; seq: number; type: "report.ready"; data: { investigationId: string; reportId: string } }
-  // Not stored
-  | { v: 1; type: "snapshot"; data: { lastSeq: number; investigation: InvestigationResponse | null; draft: Draft | null } }
-  | { v: 1; type: "reply.delta"; data: { messageId: string; offset: number; text: string } }
-  | { v: 1; type: "reply.failed"; data: { messageId: string; code: ErrorCode } };
+type LiveEvent = { type: "changed"; runId: string; incidentId: string };
 ```
 
-On reconnect, the client sends its last `seq` as `after` and receives the missed events. If that point is no longer in the log, it receives a `snapshot` and reloads history over REST. Text deltas are grouped into roughly 50 ms batches. `offset` lets the client detect a gap.
+The event has no content. The client reloads the open screen over REST, so there is one path for reading data and one place that checks access. While an unfinished run is on screen, the client also reloads by itself: every 3 seconds without a connection, and every 15 seconds with one. The server closes a connection with code 4401 when the sign-in expires.
 
 ## 10. Security
 
@@ -597,7 +507,7 @@ Cloudflare Access affects this design in several ways:
 - **`ctx.access` is not available to Workers with Static Assets.** We verify the `Cf-Access-Jwt-Assertion` header directly.
 - **Worker-level Access policies reject WebSocket connections with a 403.** We protect the hostname with a self-hosted Access application.
 - **Service tokens have no email.** They are rejected, because every record belongs to a person.
-- **An expired session looks different to each kind of request.** Background requests receive a redirect unless they send `X-Requested-With: XMLHttpRequest`, which makes Access return 401. A WebSocket only reports that it failed. The client therefore checks `/me` before reconnecting, and asks the user to sign in again on a 401.
+- **An expired session looks different to each kind of request.** Background requests receive a redirect unless they send `X-Requested-With: XMLHttpRequest`, which makes Access return 401. A WebSocket only reports that it failed. The client treats a redirect or a 401 as the end of the session, and asks the user to sign in again.
 - **Zero Trust must be enabled first.** Setup asks for payment details even on its free plan.
 
 Local development uses a separate identity provider that runs only in development mode. A test asserts that production builds reject it.
@@ -642,7 +552,7 @@ The free allocation is 10,000 neurons a day, which is **about six investigations
 | TypeScript 7 is not yet supported by `typescript-eslint` (`<6.1.0`) | Certain | Low | Pin TypeScript 6.0.3 |
 | Confident but wrong root cause | Medium | High | Evidence citations, visible confidence, confirmation steps, and advisory wording. EdgePilot never runs a fix. |
 | OneDrive interferes with local files | **Confirmed** | High | OneDrive turned the migration into a placeholder, so the test tools skipped it and the database tests failed. The project was moved to `C:\dev\edgepilot`, where all checks pass. |
-| Deployment interrupts a live socket or reply | High | Low | Event replay and alarm retries |
+| Deployment interrupts a live socket or reply | High | Low | The client reconnects and reloads. A running Workflow resumes at its last finished step. |
 
 ## 13. Verification record
 
@@ -681,15 +591,16 @@ The first prompts did not work reliably. Validation passed at first only because
 
 **Access verification.** Tests with locally signed tokens cover the checks on signature, issuer, audience, and expiry. No real Access token has been used yet.
 
+### Proven with the whole application on a local machine (2026-12-26)
+
+One investigation ran in the browser with live Llama 3.3: a report, a question from the model, an answer in the chat, and a finished report. It made five calls, all accepted the first time, with 3,425 input and 790 output tokens. That is about 253 neurons. The cause and the plan were plausible, but one run does not measure quality.
+
 ### Not verified yet
 
-These are the remaining tasks in Phase 1:
-
-- The final resolution prompt against all 14 incidents, which is waiting for the AI allowance
+- All 14 sample incidents, with the final resolution prompt
+- The quality of runs that use past incidents, several pieces of evidence, or answers. Phase 1 evaluated single reports only.
 - The error shapes thrown for capacity and server timeout, which have not occurred
-- WebSocket connections through Cloudflare Access on a deployed hostname
-- CPU time per step on the free plan
-- `cf deploy` with this configuration, including creating the D1 database
+- Anything on a deployed hostname: sign-in and WebSockets through Cloudflare Access, D1 in production, and CPU time per step on the free plan
 
 ### Official sources
 

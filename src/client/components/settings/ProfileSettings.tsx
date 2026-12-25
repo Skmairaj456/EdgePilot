@@ -6,7 +6,7 @@ import { useToast } from "../ui/Toasts.tsx";
 import { SettingsSection } from "./SettingsSection.tsx";
 
 export function ProfileSettings() {
-  const { preferences, update } = usePreferences();
+  const { preferences, email, save } = usePreferences();
   const toast = useToast();
   const [name, setName] = useState(preferences.displayName);
   const [role, setRole] = useState(preferences.role);
@@ -15,7 +15,11 @@ export function ProfileSettings() {
   return (
     <SettingsSection
       title="Profile"
-      description="How you appear in EdgePilot. Sign-in is not connected yet, so this is a demo profile."
+      description={
+        email
+          ? `How you appear in EdgePilot. You are signed in as ${email}.`
+          : "How you appear in EdgePilot. This is a demo profile."
+      }
     >
       <form
         noValidate
@@ -23,10 +27,11 @@ export function ProfileSettings() {
         onSubmit={(event) => {
           event.preventDefault();
           if (missing) return;
-          update({ displayName: name.trim(), role: role.trim() });
           setName(name.trim());
           setRole(role.trim());
-          toast("Profile saved in this browser");
+          void save({ displayName: name.trim(), role: role.trim() }).then(
+            (stored) => stored && toast("Profile saved"),
+          );
         }}
       >
         <Field label="Display name" error={missing ? "Enter a name." : null}>

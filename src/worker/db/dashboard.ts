@@ -155,7 +155,11 @@ export async function listNotifications(
       `WITH own AS (SELECT *, 'INC-' || number || ': ' AS label FROM incidents WHERE ${IN_OWN_WORKSPACE}),
       events AS (
         SELECT 'severe:' || id AS id, 'severe' AS kind, 'Sev 1 incident opened' AS title,
-          label || title AS detail, '/incidents/' || id AS href, created_at AS at
+          label || title AS detail, '/incidents/' || id AS href,
+          -- It becomes severe when it is classified, not when it is reported.
+          COALESCE((SELECT MIN(step.finished_at) FROM investigation_steps AS step
+            JOIN investigations AS run ON run.id = investigation_id
+            WHERE run.incident_id = own.id AND step_key = 'classification' AND step.status = 'completed'), created_at) AS at
         FROM own WHERE severity = 'sev1'
         UNION ALL
         SELECT 'needsInput:' || run.id, 'needsInput', 'An investigation needs your answer',

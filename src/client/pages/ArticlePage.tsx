@@ -14,7 +14,7 @@ export default function ArticlePage() {
   const { workspaceId } = usePreferences().preferences;
   const resource = useResource(`article:${workspaceId}:${slug}`, async (api) => {
     const article = await api.getArticle(slug);
-    const { items } = await api.listIncidents({ workspaceId, pageSize: 200 });
+    const { items } = await api.listIncidents({ workspaceId, pageSize: 100 });
     const related = items.filter((i) =>
       i.affectedServices.some((service) => article.services.includes(service)),
     );
@@ -30,7 +30,7 @@ export default function ArticlePage() {
           <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,44rem)_18rem] xl:justify-center">
             <article>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-fg-3">
-                <DemoTag>Demo content</DemoTag>
+                <DemoTag>Sample content</DemoTag>
                 <span>{articleCategoryLabel[article.category]}</span>
                 <span>Updated {shortDate(article.updatedAt)}</span>
               </div>
@@ -58,7 +58,7 @@ export default function ArticlePage() {
                         >
                           <span className="block font-medium">{incident.title}</span>
                           <span className="mt-0.5 flex items-center gap-3 text-xs text-fg-3">
-                            {incident.id} <IncidentStatusTag status={incident.status} />
+                            {incident.ref} <IncidentStatusTag status={incident.status} />
                           </span>
                         </Link>
                       </li>
